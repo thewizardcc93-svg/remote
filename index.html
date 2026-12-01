@@ -161,13 +161,14 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
   var NAMES = { KEY_POWER: 'Ein / Aus', KEY_UP: 'Hoch', KEY_DOWN: 'Runter', KEY_LEFT: 'Links', KEY_RIGHT: 'Rechts', KEY_ENTER: 'OK', KEY_RETURN: 'Zurück', KEY_HOME: 'Home', KEY_GUIDE: 'TV-Programm', KEY_TOOLS: 'Menü', KEY_REWIND: 'Zurückspulen', KEY_FF: 'Vorspulen', KEY_MUTE: 'Stumm', KEY_VOLUP: 'Lauter', KEY_VOLDOWN: 'Leiser', KEY_CHUP: 'Sender +', KEY_CHDOWN: 'Sender −', KEY_RED: 'Rot', KEY_GREEN: 'Grün', KEY_YELLOW: 'Gelb', KEY_CYAN: 'Blau', KEY_SOURCE: 'Quelle', KEY_PLAY: 'Play', KEY_PAUSE: 'Pause' };
   function $(i) { return document.getElementById(i); }
   function getIp() { try { return localStorage.getItem('tvip') || DEF_IP; } catch (e) { return DEF_IP; } }
-  var ws = null, ready = false, retry = 0, lastT = null;
+  var ws = null, ready = false, retry = 0, lastT = null, hold = false;
 
   function status(s, txt) { $('dot').className = 'dot' + (s ? ' ' + s : ''); $('stat').textContent = txt; }
   function flash(t) { $('last').textContent = t; clearTimeout(lastT); lastT = setTimeout(function () { $('last').textContent = ''; }, 1100); }
 
   function connect() {
-    try { if (ws) ws.close(); } catch (e) {}
+    hold = false;
+    try { if (ws) { ws.onclose = null; ws.close(); } } catch (e) {}
     ready = false; status('', 'Verbinde …');
     var tok = ''; try { tok = localStorage.getItem('tok:' + getIp()) || ''; } catch (e) {}
     var proto = /[?&]proto=ws\b/.test(location.search) ? 'ws://' + getIp() + ':8001' : 'wss://' + getIp() + ':8002';
@@ -176,15 +177,19 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
     try { ws = new WebSocket(url); } catch (e) { status('bad', 'Keine Verbindung'); return; }
     ws.onmessage = function (ev) {
       var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+      if (d.data && d.data.token) { try { localStorage.setItem('tok:' + getIp(), d.data.token); } catch (e) {} }
       if (d.event === 'ms.channel.connect') {
-        if (d.data && d.data.token) { try { localStorage.setItem('tok:' + getIp(), d.data.token); } catch (e) {} }
         ready = true; retry = 0; certHint(false); status('ok', 'Verbunden · 77" OLED');
       }
-      else if (d.event === 'ms.channel.unauthorized') status('bad', 'Am Fernseher abgelehnt');
-      else if (d.event === 'ms.channel.timeOut') status('bad', 'Am Fernseher „Zulassen“ wählen');
+      else if (d.event === 'ms.channel.unauthorized') { hold = true; status('bad', 'Abgelehnt – hier tippen zum Neuversuch'); }
+      else if (d.event === 'ms.channel.timeOut') { hold = true; status('bad', 'Nicht bestätigt – hier tippen'); }
     };
-    ws.onopen = function () { opened = true; status('', 'Am Fernseher „Zulassen“ wählen …'); };
-    ws.onclose = function () { ready = false; if (!opened) { certHint(true); status('bad', 'Fernseher nicht erreichbar'); } if ($('dot').className.indexOf('bad') < 0) status('bad', 'Getrennt – verbinde neu …'); setTimeout(connect, Math.min(8000, 1000 * (++retry))); };
+    ws.onopen = function () { opened = true; status('', tok ? 'Verbinde …' : 'Am Fernseher „Zulassen“ – App offen lassen'); };
+    ws.onclose = function () {
+      var was = ready; ready = false;
+      // Freigabe-Anfrage war offen und ist abgebrochen: NICHT automatisch neu verbinden (sonst fragt der Fernseher endlos)
+      if (opened && !was) { if (!hold) status('bad', 'Hier tippen, dann am Fernseher „Zulassen“'); hold = true; return; }
+      if (!opened) { certHint(true); status('bad', 'Fernseher nicht erreichbar'); } if ($('dot').className.indexOf('bad') < 0) status('bad', 'Getrennt – verbinde neu …'); if (!hold) setTimeout(function () { if (!ready && !hold && (!ws || ws.readyState > 1)) connect(); }, Math.min(8000, 1000 * (++retry))); };
     ws.onerror = function () {};
   }
   function certHint(on) { $('certa').style.display = on ? 'flex' : 'none'; $('certa').href = 'https://' + getIp() + ':8002/api/v2/'; }
@@ -209,7 +214,11 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
     flash('Fernseher wird eingeschaltet …');
     location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('Fernseher an');
   });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && !ready) connect(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden || ready || hold) return;
+    if (!ws || ws.readyState > 1) connect();
+  });
+  document.querySelector('.pill').addEventListener('click', function () { if (!ready) connect(); });
   var playing = true;
   $('pp').addEventListener('click', function () { key(playing ? 'KEY_PAUSE' : 'KEY_PLAY'); playing = !playing; });
 
