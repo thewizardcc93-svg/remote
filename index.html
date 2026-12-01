@@ -69,6 +69,7 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
 .apps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .apps button{height:72px;border-radius:22px;text-align:left;padding:0 16px;font-size:17px;font-weight:800;display:flex;flex-direction:column;justify-content:center;gap:2px}
 .apps small{font-size:12px;font-weight:500;opacity:.85}
+#all-apps button{height:56px;border-radius:18px;font-size:14px;font-weight:700;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.13);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .set{height:48px;border-radius:16px;font-size:14px;font-weight:600;color:#c9cdf2}
 </style>
 </head>
@@ -139,10 +140,11 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
     <button data-app="IpTvPlay01.IPTVPlayer" style="background:linear-gradient(135deg,#5b3bff,#b45cff)">LLVM<small>Fernsehen, Filme, Serien</small></button>
     <button data-app="LlvmHome01.LLVMHome" style="background:linear-gradient(135deg,#00a8c6,#3da5ff)">LLVM Home<small>Startseite</small></button>
     <button data-app="LlvmTube01.LLVMTube" style="background:linear-gradient(135deg,#ff3d6e,#ff8a3d)">LLVM Tube<small>Musik &amp; Videos</small></button>
-    <button data-app="111299001912" style="background:linear-gradient(135deg,#c4302b,#ff5c5c)">YouTube<small>Original-App</small></button>
-    <button data-app="3201907018807" style="background:linear-gradient(135deg,#8a0a10,#e50914)">Netflix<small>falls installiert</small></button>
-    <button data-app="3201606009684" style="background:linear-gradient(135deg,#12a14b,#3ddc84)">Spotify<small>falls installiert</small></button>
+    <button data-app="111299001912,9Ur5IzDKqV.TizenYouTube" style="background:linear-gradient(135deg,#c4302b,#ff5c5c)">YouTube<small>Original-App</small></button>
+    <button data-app-name="dummy" style="background:linear-gradient(135deg,#1fd1c1,#6c7bff)">Dummy<small>YouTube-Alternative</small></button>
   </div>
+  <div class="lab" id="all-lab" style="display:none">ALLE APPS AUF DEM FERNSEHER</div>
+  <div class="apps" id="all-apps"></div>
 </section>
 
 <nav class="tabs glass">
@@ -176,9 +178,11 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
     ws.onmessage = function (ev) {
       var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
       if (d.data && d.data.token) { try { localStorage.setItem('tok:' + getIp(), d.data.token); } catch (e) {} }
-      if (d.event === 'ed.apps.launch') { flash(String(d.data) === '200' ? '✓ ' + lastApp + ' gestartet' : lastApp + ': nicht gefunden'); return; }
+      if (d.event === 'ed.installedApp.get') { var list = (d.data && (d.data.data || d.data)) || []; if (list.length) { installed = list; drawAll(); } return; }
+      if (d.event === 'ed.apps.launch') { if (String(d.data) === '200') { clearTimeout(tryT); tries = []; flash('✓ ' + lastApp + ' gestartet'); } else nextTry(); return; }
       if (d.event === 'ms.channel.connect') {
         ready = true; retry = 0; certHint(false); status('ok', 'Verbunden · 77" OLED');
+        send({ method: 'ms.channel.emit', params: { event: 'ed.installedApp.get', to: 'host' } });
       }
       else if (d.event === 'ms.channel.unauthorized') { hold = true; status('bad', 'Abgelehnt – hier tippen zum Neuversuch'); }
       else if (d.event === 'ms.channel.timeOut') { hold = true; status('bad', 'Nicht bestätigt – hier tippen'); }
@@ -195,12 +199,29 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
   function send(obj) { if (ws && ready) { ws.send(JSON.stringify(obj)); return true; } flash('Nicht verbunden'); if (!ws || ws.readyState > 1) connect(); return false; }
   function key(k) { if (send({ method: 'ms.remote.control', params: { Cmd: 'Click', DataOfCmd: k, Option: 'false', TypeOfRemote: 'SendRemoteKey' } })) flash('✓ ' + (NAMES[k] || k)); }
   function text(s) { var b = btoa(unescape(encodeURIComponent(s))); if (send({ method: 'ms.remote.control', params: { Cmd: b, DataOfCmd: 'base64', TypeOfRemote: 'SendInputString' } })) flash('✓ Text gesendet'); }
-  var lastApp = '';
-  function launch(id, label) {
-    lastApp = label;
-    if (send({ method: 'ms.channel.emit', params: { event: 'ed.apps.launch', to: 'host', data: { appId: id, action_type: /^\d+$/.test(id) ? 'NATIVE_LAUNCH' : 'DEEP_LINK' } } })) flash(label + ' startet …');
-    // zweiter Weg (falls der erste ignoriert wird)
-    try { fetch('https://' + getIp() + ':8002/api/v2/applications/' + id, { method: 'POST', mode: 'no-cors' }).catch(function () {}); } catch (e) {}
+  // App-Start: alle bekannten Kennungen nacheinander probieren (je erst DEEP_LINK, dann NATIVE_LAUNCH)
+  var lastApp = '', tries = [], tryT = null, installed = [];
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function drawAll() {
+    var box = $('all-apps'), h = '';
+    installed.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).forEach(function (a) {
+      h += '<button class="any" data-id="' + esc(a.appId) + '">' + esc(a.name) + '</button>';
+    });
+    box.innerHTML = h; $('all-lab').style.display = installed.length ? '' : 'none';
+  }
+  function findByName(n) { n = n.toLowerCase(); for (var i = 0; i < installed.length; i++) if (String(installed[i].name).toLowerCase().indexOf(n) >= 0) return installed[i]; return null; }
+  function launch(ids, label) {
+    lastApp = label; tries = [];
+    ids.split(',').forEach(function (id) { tries.push([id, 'DEEP_LINK'], [id, 'NATIVE_LAUNCH']); });
+    flash(label + ' startet …'); nextTry();
+  }
+  function nextTry() {
+    clearTimeout(tryT);
+    var t = tries.shift();
+    if (!t) { flash(lastApp + ': auf dem Fernseher nicht gefunden'); return; }
+    send({ method: 'ms.channel.emit', params: { event: 'ed.apps.launch', to: 'host', data: { appId: t[0], action_type: t[1] } } });
+    try { fetch('https://' + getIp() + ':8002/api/v2/applications/' + t[0], { method: 'POST', mode: 'no-cors' }).catch(function () {}); } catch (e) {}
+    tryT = setTimeout(nextTry, 2500);
   }
 
   // Tasten mit Gedrückt-halten-Wiederholung
@@ -235,6 +256,14 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
   var playing = true;
   $('pp').addEventListener('click', function () { key(playing ? 'KEY_PAUSE' : 'KEY_PLAY'); playing = !playing; });
 
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('.any'); if (a) { launch(a.getAttribute('data-id'), a.textContent); return; }
+    var n = e.target.closest('[data-app-name]'); if (!n) return;
+    var hit = findByName(n.getAttribute('data-app-name'));
+    if (hit) launch(hit.appId, n.firstChild.textContent);
+    else { flash('Suche ' + n.firstChild.textContent + ' …'); send({ method: 'ms.channel.emit', params: { event: 'ed.installedApp.get', to: 'host' } });
+      setTimeout(function () { var h2 = findByName(n.getAttribute('data-app-name')); if (h2) launch(h2.appId, n.firstChild.textContent); else flash(n.firstChild.textContent + ': auf dem Fernseher nicht gefunden'); }, 1500); }
+  });
   [].forEach.call(document.querySelectorAll('[data-app]'), function (b) {
     b.addEventListener('click', function () { launch(b.getAttribute('data-app'), b.firstChild.textContent); });
   });
