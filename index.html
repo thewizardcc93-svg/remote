@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;background:#07081a;color:#fff;font-family:-apple-system,"SF Pro Rounded",system-ui,sans-serif;overflow:hidden;touch-action:manipulation}
 .blob{position:fixed;border-radius:50%;filter:blur(60px);opacity:.7;animation:drift 14s ease-in-out infinite alternate;pointer-events:none}
 @keyframes drift{to{transform:translate(40px,30px) scale(1.15)}}
@@ -93,8 +93,8 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
       <button class="dir d" data-k="KEY_DOWN" data-rep aria-label="Runter"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
       <button class="dir l" data-k="KEY_LEFT" data-rep aria-label="Links"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
       <button class="dir r" data-k="KEY_RIGHT" data-rep aria-label="Rechts"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
-      <button class="okb" data-k="KEY_ENTER">OK</button>
-      <div id="touch"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6M12 16v6M2 12h6M16 12h6M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>Wischen · Tippen = OK</div>
+      <button class="okb" id="okb">OK</button>
+      <div id="touch"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6M12 16v6M2 12h6M16 12h6M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>Wischen · Tippen = OK · Halten = Menü</div>
     </div>
   </div>
   <div class="seg glass"><button class="on" id="m-keys">Tasten</button><button id="m-touch">Touchpad</button></div>
@@ -198,6 +198,13 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
   function certHint(on) { $('certa').style.display = on ? 'flex' : 'none'; $('certa').href = 'https://' + getIp() + ':8002/api/v2/'; }
   function send(obj) { if (ws && ready) { ws.send(JSON.stringify(obj)); return true; } flash('Nicht verbunden'); if (!ws || ws.readyState > 1) connect(); return false; }
   function key(k) { if (send({ method: 'ms.remote.control', params: { Cmd: 'Click', DataOfCmd: k, Option: 'false', TypeOfRemote: 'SendRemoteKey' } })) flash('✓ ' + (NAMES[k] || k)); }
+  function raw(cmd, k) { return send({ method: 'ms.remote.control', params: { Cmd: cmd, DataOfCmd: k, Option: 'false', TypeOfRemote: 'SendRemoteKey' } }); }
+  // OK wie echte Fernbedienung: gedrückt halten = Kontextmenü (Press beim Drücken, Release beim Loslassen)
+  var okDown = 0, okHeld = false, okT = null;
+  function okPress() { if (okHeld) return; okHeld = true; okDown = Date.now(); raw('Press', 'KEY_ENTER');
+    okT = setTimeout(function () { if (okHeld) flash('Gedrückt halten … Menü'); }, 600); }
+  function okRelease() { if (!okHeld) return; okHeld = false; clearTimeout(okT); raw('Release', 'KEY_ENTER');
+    flash(Date.now() - okDown > 600 ? '✓ Menü geöffnet' : '✓ OK'); }
   function text(s) { var b = btoa(unescape(encodeURIComponent(s))); if (send({ method: 'ms.remote.control', params: { Cmd: b, DataOfCmd: 'base64', TypeOfRemote: 'SendInputString' } })) flash('✓ Text gesendet'); }
   // App-Start: alle bekannten Kennungen nacheinander probieren (je erst DEEP_LINK, dann NATIVE_LAUNCH)
   var lastApp = '', tries = [], tryT = null, installed = [];
@@ -253,6 +260,10 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
     if (!ws || ws.readyState > 1) connect();
   });
   document.querySelector('.pill').addEventListener('click', function () { if (!ready) connect(); });
+  var okb = $('okb');
+  okb.addEventListener('pointerdown', function (e) { e.preventDefault(); okPress(); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { okb.addEventListener(ev, okRelease); });
+  okb.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   var playing = true;
   $('pp').addEventListener('click', function () { key(playing ? 'KEY_PAUSE' : 'KEY_PLAY'); playing = !playing; });
 
@@ -279,12 +290,14 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
   $('m-keys').onclick = function () { mode(false); }; $('m-touch').onclick = function () { mode(true); };
   try { if (localStorage.getItem('mode') === 't') mode(true); } catch (e) {}
   var sx = 0, sy = 0, moved = false, tp = $('touch');
-  tp.addEventListener('touchstart', function (e) { var t = e.touches[0]; sx = t.clientX; sy = t.clientY; moved = false; }, { passive: true });
+  var tpHold = null;
+  tp.addEventListener('touchstart', function (e) { var t = e.touches[0]; sx = t.clientX; sy = t.clientY; moved = false;
+    tpHold = setTimeout(function () { if (!moved) { moved = true; okPress(); } }, 550); }, { passive: true });
   tp.addEventListener('touchmove', function (e) {
     var t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) > 38) { key(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'KEY_RIGHT' : 'KEY_LEFT') : (dy > 0 ? 'KEY_DOWN' : 'KEY_UP')); sx = t.clientX; sy = t.clientY; moved = true; }
+    if (Math.max(Math.abs(dx), Math.abs(dy)) > 38 && !okHeld) { clearTimeout(tpHold); key(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'KEY_RIGHT' : 'KEY_LEFT') : (dy > 0 ? 'KEY_DOWN' : 'KEY_UP')); sx = t.clientX; sy = t.clientY; moved = true; }
   }, { passive: true });
-  tp.addEventListener('touchend', function () { if (!moved) key('KEY_ENTER'); });
+  tp.addEventListener('touchend', function () { clearTimeout(tpHold); if (okHeld) okRelease(); else if (!moved) key('KEY_ENTER'); });
 
   $('send').onclick = function () { var v = $('txt').value; if (v) text(v); };
   $('txt').addEventListener('keydown', function (e) { if (e.keyCode === 13) { var v = $('txt').value; if (v) text(v); } });
