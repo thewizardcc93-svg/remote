@@ -1,0 +1,12 @@
+{
+  "name": "LLVM Remote",
+  "short_name": "Remote",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07081a",
+  "theme_color": "#07081a",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

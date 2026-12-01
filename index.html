@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>LLVM Remote</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Remote">
+<meta name="theme-color" content="#07081a">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;height:100%;background:#07081a;color:#fff;font-family:-apple-system,"SF Pro Rounded",system-ui,sans-serif;overflow:hidden;touch-action:manipulation}
@@ -74,9 +81,9 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
 <section class="view on" id="v-main">
   <div class="top">
     <div class="pill glass"><span class="dot" id="dot"></span><span id="stat">Verbinde …</span></div>
-    <button class="pow" data-k="KEY_POWER" aria-label="Ein / Aus"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg></button>
+    <button class="pow" id="pow" aria-label="Ein / Aus"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg></button>
   </div>
-  <a id="certa" class="glass" target="_blank" style="display:none;text-decoration:none;color:#fff;border-radius:16px;padding:10px 14px;font-size:13px;line-height:1.35;gap:10px;align-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffd37a" stroke-width="2.2" style="flex:none"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Fernseher aus? Sonst hier tippen, Warnung mit <b>„Details → Website besuchen“</b> bestätigen und zurückkommen.</span></a>
+  <a id="certa" class="glass" target="_blank" style="display:none;text-decoration:none;color:#fff;border-radius:16px;padding:10px 14px;font-size:13px;line-height:1.35;gap:10px;align-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffd37a" stroke-width="2.2" style="flex:none"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><b>Fernseher aus?</b> Oben rechts auf Ein/Aus tippen. Sonst hier tippen, die Warnung mit <b>„Details → Website besuchen“</b> bestätigen und zurückkommen.</span></a>
   <div id="last"></div>
   <div class="ringwrap" id="rw">
     <div class="halo"></div><div class="ring"></div>
@@ -196,6 +203,13 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
   });
   document.addEventListener('pointerup', stopRep); document.addEventListener('pointercancel', stopRep);
 
+  // Ein/Aus: Fernseher an → Taste senden. Fernseher aus → Kurzbefehl „Fernseher an“ (SmartThings) starten
+  $('pow').addEventListener('click', function () {
+    if (ready) { key('KEY_POWER'); return; }
+    flash('Fernseher wird eingeschaltet …');
+    location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('Fernseher an');
+  });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !ready) connect(); });
   var playing = true;
   $('pp').addEventListener('click', function () { key(playing ? 'KEY_PAUSE' : 'KEY_PLAY'); playing = !playing; });
 
