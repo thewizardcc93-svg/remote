@@ -13,7 +13,8 @@ html,body{margin:0;height:100%;background:#07081a;color:#fff;font-family:-apple-
 @keyframes pulse{0%,100%{box-shadow:0 0 24px rgba(160,110,255,.55),inset 0 2px 0 rgba(255,255,255,.4)}50%{box-shadow:0 0 44px rgba(255,92,200,.75),inset 0 2px 0 rgba(255,255,255,.4)}}
 @keyframes blink{50%{opacity:.35}}
 #app{position:relative;height:100%;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 8px)}
-.view{flex:1;display:none;flex-direction:column;gap:11px;min-height:0}
+.view{flex:1;display:none;flex-direction:column;gap:11px;min-height:0;overflow-y:auto;padding-bottom:6px}
+@media(max-height:760px){.view{gap:8px}.g5 button{height:42px}.rock{height:54px}.cols button{height:26px}.tabs{height:54px}.seg{height:30px}}
 .view.on{display:flex}
 .glass{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 button{font:inherit;color:#fff;border:none;cursor:pointer;transition:transform .08s,filter .08s}
@@ -24,7 +25,7 @@ button:active,button.pr{transform:scale(.92);filter:brightness(1.4)}
 .dot.ok{background:#3ddc84;box-shadow:0 0 10px #3ddc84}.dot.bad{background:#ff4d6d;box-shadow:0 0 10px #ff4d6d}
 .pow{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,120,150,.6);background:rgba(255,77,109,.18);color:#ff8ba0;display:flex;align-items:center;justify-content:center;box-shadow:0 0 22px rgba(255,77,109,.45)}
 #last{height:18px;text-align:center;font-size:12px;font-weight:700;letter-spacing:1px;color:#ffd37a}
-.ringwrap{align-self:center;width:min(76vw,300px);aspect-ratio:1;position:relative;margin-top:4px}
+.ringwrap{align-self:center;width:max(170px,min(76vw,300px,calc(100dvh - 435px)));aspect-ratio:1;position:relative;margin-top:4px}
 .ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#00d4ff,#8f7bff,#ff5cc8,#ffb347,#00d4ff);animation:spin 6s linear infinite}
 .halo{position:absolute;inset:-14px;border-radius:50%;background:conic-gradient(from 180deg,rgba(0,212,255,.35),rgba(255,92,200,.35),rgba(0,212,255,.35));filter:blur(22px)}
 .pad{position:absolute;inset:3px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#23244a,#0d0e22 70%);overflow:hidden}
