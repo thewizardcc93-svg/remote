@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>LLVM Remote</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:#07081a;color:#fff;font-family:-apple-system,"SF Pro Rounded",system-ui,sans-serif;overflow:hidden;touch-action:manipulation}
+.blob{position:fixed;border-radius:50%;filter:blur(60px);opacity:.7;animation:drift 14s ease-in-out infinite alternate;pointer-events:none}
+@keyframes drift{to{transform:translate(40px,30px) scale(1.15)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 24px rgba(160,110,255,.55),inset 0 2px 0 rgba(255,255,255,.4)}50%{box-shadow:0 0 44px rgba(255,92,200,.75),inset 0 2px 0 rgba(255,255,255,.4)}}
+@keyframes blink{50%{opacity:.35}}
+#app{position:relative;height:100%;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 8px)}
+.view{flex:1;display:none;flex-direction:column;gap:11px;min-height:0}
+.view.on{display:flex}
+.glass{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+button{font:inherit;color:#fff;border:none;cursor:pointer;transition:transform .08s,filter .08s}
+button:active,button.pr{transform:scale(.92);filter:brightness(1.4)}
+.top{display:flex;align-items:center;justify-content:space-between}
+.pill{height:36px;border-radius:18px;padding:0 14px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.dot{width:9px;height:9px;border-radius:50%;background:#ffc23d;box-shadow:0 0 10px #ffc23d}
+.dot.ok{background:#3ddc84;box-shadow:0 0 10px #3ddc84}.dot.bad{background:#ff4d6d;box-shadow:0 0 10px #ff4d6d}
+.pow{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,120,150,.6);background:rgba(255,77,109,.18);color:#ff8ba0;display:flex;align-items:center;justify-content:center;box-shadow:0 0 22px rgba(255,77,109,.45)}
+#last{height:18px;text-align:center;font-size:12px;font-weight:700;letter-spacing:1px;color:#ffd37a}
+.ringwrap{align-self:center;width:min(76vw,300px);aspect-ratio:1;position:relative;margin-top:4px}
+.ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#00d4ff,#8f7bff,#ff5cc8,#ffb347,#00d4ff);animation:spin 6s linear infinite}
+.halo{position:absolute;inset:-14px;border-radius:50%;background:conic-gradient(from 180deg,rgba(0,212,255,.35),rgba(255,92,200,.35),rgba(0,212,255,.35));filter:blur(22px)}
+.pad{position:absolute;inset:3px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#23244a,#0d0e22 70%);overflow:hidden}
+.dir{position:absolute;background:transparent;display:flex;align-items:center;justify-content:center}
+.dir svg{width:30px;height:30px}
+.u{left:30%;top:0;width:40%;height:28%}.d{left:30%;bottom:0;width:40%;height:28%}.l{left:0;top:30%;width:28%;height:40%}.r{right:0;top:30%;width:28%;height:40%}
+.okb{position:absolute;left:29%;top:29%;width:42%;height:42%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c9b8ff,#8f7bff 40%,#c13cff 75%,#ff5cc8);font-size:26px;font-weight:800;animation:pulse 2.4s ease-in-out infinite}
+#touch{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#c9cdf2;font-size:13px;font-weight:600;background:radial-gradient(circle,rgba(143,123,255,.25),transparent 65%)}
+.touchmode #touch{display:flex}.touchmode .dir,.touchmode .okb{display:none}
+.seg{align-self:center;width:200px;height:34px;border-radius:17px;display:flex;padding:3px}
+.seg button{flex:1;border-radius:14px;font-size:12px;font-weight:700;background:transparent;color:#c9cdf2}
+.seg button.on{background:linear-gradient(135deg,#6c7bff,#c13cff);color:#fff}
+.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.g5 button{height:46px;border-radius:15px;display:flex;align-items:center;justify-content:center}
+.g5 svg{width:20px;height:20px}
+.white{background:#fff!important;color:#120f2e!important;box-shadow:0 0 20px rgba(255,255,255,.35)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rock{height:62px;border-radius:20px;display:flex;align-items:center;padding:0 4px}
+.rock button{width:46px;height:52px;background:transparent;font-size:24px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.rock div{flex:1;text-align:center;font-size:10px;font-weight:800;letter-spacing:2px;color:#c9cdf2}
+.cols{display:flex;gap:8px}
+.cols button{flex:1;height:30px;border-radius:10px}
+.tabs{margin-top:auto;height:60px;border-radius:22px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:none}
+.tabs button{background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:#c9cdf2}
+.tabs button.on{color:#fff;font-weight:800}
+.tabs svg{width:20px;height:20px}
+h2{margin:6px 0 0;font-size:30px;font-weight:800;letter-spacing:-.5px}
+.lab{font-size:11px;font-weight:800;letter-spacing:2px;color:#c9cdf2;margin-top:4px}
+.p{margin:0;font-size:14px;line-height:1.45;color:#c9cdf2}
+input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
+.in{flex:1;min-width:0;height:56px;border-radius:20px;border:none;background:rgba(255,255,255,.08);font-size:18px;padding:0 16px;box-shadow:0 0 0 2px #8f7bff,0 0 22px rgba(143,123,255,.45);outline:none}
+.row{display:flex;gap:10px}
+.go{width:76px;height:56px;border-radius:20px;background:radial-gradient(circle at 35% 30%,#c9b8ff,#8f7bff 40%,#c13cff 75%,#ff5cc8);font-weight:800}
+.apps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.apps button{height:72px;border-radius:22px;text-align:left;padding:0 16px;font-size:17px;font-weight:800;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.apps small{font-size:12px;font-weight:500;opacity:.85}
+.set{height:48px;border-radius:16px;font-size:14px;font-weight:600;color:#c9cdf2}
+</style>
+</head>
+<body>
+<div class="blob" style="width:300px;height:300px;left:-110px;top:-80px;background:#5b3bff"></div>
+<div class="blob" style="width:260px;height:260px;right:-120px;top:45%;background:#ff3d9a;animation-delay:-5s"></div>
+<div class="blob" style="width:280px;height:280px;left:-60px;bottom:-120px;background:#00c2d1;opacity:.45;animation-delay:-9s"></div>
+<div id="app">
+
+<section class="view on" id="v-main">
+  <div class="top">
+    <div class="pill glass"><span class="dot" id="dot"></span><span id="stat">Verbinde …</span></div>
+    <button class="pow" data-k="KEY_POWER" aria-label="Ein / Aus"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg></button>
+  </div>
+  <a id="certa" class="glass" target="_blank" style="display:none;text-decoration:none;color:#fff;border-radius:16px;padding:10px 14px;font-size:13px;line-height:1.35;gap:10px;align-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffd37a" stroke-width="2.2" style="flex:none"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Fernseher aus? Sonst hier tippen, Warnung mit <b>„Details → Website besuchen“</b> bestätigen und zurückkommen.</span></a>
+  <div id="last"></div>
+  <div class="ringwrap" id="rw">
+    <div class="halo"></div><div class="ring"></div>
+    <div class="pad">
+      <button class="dir u" data-k="KEY_UP" data-rep aria-label="Hoch"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>
+      <button class="dir d" data-k="KEY_DOWN" data-rep aria-label="Runter"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="dir l" data-k="KEY_LEFT" data-rep aria-label="Links"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="dir r" data-k="KEY_RIGHT" data-rep aria-label="Rechts"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="okb" data-k="KEY_ENTER">OK</button>
+      <div id="touch"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6M12 16v6M2 12h6M16 12h6M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>Wischen · Tippen = OK</div>
+    </div>
+  </div>
+  <div class="seg glass"><button class="on" id="m-keys">Tasten</button><button id="m-touch">Touchpad</button></div>
+  <div class="g5">
+    <button class="glass" data-k="KEY_RETURN" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button class="glass" data-k="KEY_HOME" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
+    <button class="white" id="pp" aria-label="Abspielen / Pause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5v14l8-7z"/><rect x="15" y="5" width="2.6" height="14" rx="1"/><rect x="19" y="5" width="2.6" height="14" rx="1"/></svg></button>
+    <button class="glass" data-k="KEY_GUIDE" aria-label="TV-Programm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M9 9v11"/></svg></button>
+    <button class="glass" data-k="KEY_TOOLS" aria-label="Menü"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+  </div>
+  <div class="g5" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+    <button class="glass" data-k="KEY_REWIND" data-rep aria-label="Zurückspulen"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6v12l-8-6zM21 6v12l-8-6z"/></svg></button>
+    <button class="glass" data-k="KEY_MUTE" aria-label="Stumm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg></button>
+    <button class="glass" data-k="KEY_FF" data-rep aria-label="Vorspulen"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6v12l8-6zM13 6v12l8-6z"/></svg></button>
+  </div>
+  <div class="g2">
+    <div class="rock glass"><button data-k="KEY_VOLDOWN" data-rep aria-label="Leiser">−</button><div>LAUT</div><button data-k="KEY_VOLUP" data-rep aria-label="Lauter">+</button></div>
+    <div class="rock glass"><button data-k="KEY_CHDOWN" aria-label="Sender runter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button><div>SENDER</div><button data-k="KEY_CHUP" aria-label="Sender hoch"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 15l6-6 6 6"/></svg></button></div>
+  </div>
+  <div class="cols">
+    <button data-k="KEY_RED" style="background:#ff4d6d;box-shadow:0 0 14px rgba(255,77,109,.5)" aria-label="Rot"></button>
+    <button data-k="KEY_GREEN" style="background:#3ddc84;box-shadow:0 0 14px rgba(61,220,132,.45)" aria-label="Grün"></button>
+    <button data-k="KEY_YELLOW" style="background:#ffc23d;box-shadow:0 0 14px rgba(255,194,61,.45)" aria-label="Gelb"></button>
+    <button data-k="KEY_CYAN" style="background:#3da5ff;box-shadow:0 0 14px rgba(61,165,255,.5)" aria-label="Blau"></button>
+  </div>
+</section>
+
+<section class="view" id="v-type">
+  <h2>Tippen &amp; Suche</h2>
+  <p class="p">Erst am Fernseher ein Suchfeld öffnen (die Bildschirmtastatur erscheint), dann hier schreiben oder diktieren und „Senden“ tippen.</p>
+  <div class="lab">TEXT SENDEN</div>
+  <div class="row"><input class="in" id="txt" type="text" placeholder="z. B. Tatort" autocomplete="off"><button class="go" id="send">Senden</button></div>
+  <div class="row"><button class="glass set" style="flex:1" data-k="KEY_ENTER">Bestätigen</button><button class="glass set" style="flex:1" id="clr">Feld leeren</button></div>
+  <div class="lab">EINSTELLUNGEN</div>
+  <div class="row"><input class="in" id="ip" type="text" inputmode="decimal" style="box-shadow:none;border:1px solid rgba(255,255,255,.16);font-size:16px"><button class="glass go" id="saveip" style="background:rgba(255,255,255,.1)">Speichern</button></div>
+  <p class="p" style="font-size:12px">IP-Adresse des Fernsehers. Beim ersten Verbinden fragt der Fernseher einmal „Zulassen?“.</p>
+</section>
+
+<section class="view" id="v-apps">
+  <h2>Apps</h2>
+  <div class="lab">MEINE APPS</div>
+  <div class="apps">
+    <button data-app="IpTvPlay01.IPTVPlayer" style="background:linear-gradient(135deg,#5b3bff,#b45cff)">LLVM<small>Fernsehen, Filme, Serien</small></button>
+    <button data-app="LlvmHome01.LLVMHome" style="background:linear-gradient(135deg,#00a8c6,#3da5ff)">LLVM Home<small>Startseite</small></button>
+    <button data-app="LlvmTube01.LLVMTube" style="background:linear-gradient(135deg,#ff3d6e,#ff8a3d)">LLVM Tube<small>Musik &amp; Videos</small></button>
+    <button data-app="111299001912" style="background:linear-gradient(135deg,#c4302b,#ff5c5c)">YouTube<small>Original-App</small></button>
+    <button data-app="3201907018807" style="background:linear-gradient(135deg,#8a0a10,#e50914)">Netflix<small>falls installiert</small></button>
+    <button data-app="3201606009684" style="background:linear-gradient(135deg,#12a14b,#3ddc84)">Spotify<small>falls installiert</small></button>
+  </div>
+  <div class="lab">EINGANG</div>
+  <button class="glass set" data-k="KEY_SOURCE">Quelle wählen</button>
+</section>
+
+<nav class="tabs glass">
+  <button class="on" data-tab="v-main"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>Steuern</button>
+  <button data-tab="v-apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Apps</button>
+  <button data-tab="v-type"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="13" rx="3"/><path d="M6 10h1M10 10h1M14 10h1M7 15h10"/></svg>Tippen</button>
+  <button data-k="KEY_SOURCE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg>Quelle</button>
+</nav>
+</div>
+
+<script>
+(function () {
+  var DEF_IP = '192.168.178.23';
+  var NAMES = { KEY_POWER: 'Ein / Aus', KEY_UP: 'Hoch', KEY_DOWN: 'Runter', KEY_LEFT: 'Links', KEY_RIGHT: 'Rechts', KEY_ENTER: 'OK', KEY_RETURN: 'Zurück', KEY_HOME: 'Home', KEY_GUIDE: 'TV-Programm', KEY_TOOLS: 'Menü', KEY_REWIND: 'Zurückspulen', KEY_FF: 'Vorspulen', KEY_MUTE: 'Stumm', KEY_VOLUP: 'Lauter', KEY_VOLDOWN: 'Leiser', KEY_CHUP: 'Sender +', KEY_CHDOWN: 'Sender −', KEY_RED: 'Rot', KEY_GREEN: 'Grün', KEY_YELLOW: 'Gelb', KEY_CYAN: 'Blau', KEY_SOURCE: 'Quelle', KEY_PLAY: 'Play', KEY_PAUSE: 'Pause' };
+  function $(i) { return document.getElementById(i); }
+  function getIp() { try { return localStorage.getItem('tvip') || DEF_IP; } catch (e) { return DEF_IP; } }
+  var ws = null, ready = false, retry = 0, lastT = null;
+
+  function status(s, txt) { $('dot').className = 'dot' + (s ? ' ' + s : ''); $('stat').textContent = txt; }
+  function flash(t) { $('last').textContent = t; clearTimeout(lastT); lastT = setTimeout(function () { $('last').textContent = ''; }, 1100); }
+
+  function connect() {
+    try { if (ws) ws.close(); } catch (e) {}
+    ready = false; status('', 'Verbinde …');
+    var tok = ''; try { tok = localStorage.getItem('tok:' + getIp()) || ''; } catch (e) {}
+    var proto = /[?&]proto=ws\b/.test(location.search) ? 'ws://' + getIp() + ':8001' : 'wss://' + getIp() + ':8002';
+    var url = proto + '/api/v2/channels/samsung.remote.control?name=' + btoa('LLVM Remote') + (tok ? '&token=' + tok : '');
+    var opened = false;
+    try { ws = new WebSocket(url); } catch (e) { status('bad', 'Keine Verbindung'); return; }
+    ws.onmessage = function (ev) {
+      var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+      if (d.event === 'ms.channel.connect') {
+        if (d.data && d.data.token) { try { localStorage.setItem('tok:' + getIp(), d.data.token); } catch (e) {} }
+        ready = true; retry = 0; certHint(false); status('ok', 'Verbunden · 77" OLED');
+      }
+      else if (d.event === 'ms.channel.unauthorized') status('bad', 'Am Fernseher abgelehnt');
+      else if (d.event === 'ms.channel.timeOut') status('bad', 'Am Fernseher „Zulassen“ wählen');
+    };
+    ws.onopen = function () { opened = true; status('', 'Am Fernseher „Zulassen“ wählen …'); };
+    ws.onclose = function () { ready = false; if (!opened) { certHint(true); status('bad', 'Fernseher nicht erreichbar'); } if ($('dot').className.indexOf('bad') < 0) status('bad', 'Getrennt – verbinde neu …'); setTimeout(connect, Math.min(8000, 1000 * (++retry))); };
+    ws.onerror = function () {};
+  }
+  function certHint(on) { $('certa').style.display = on ? 'flex' : 'none'; $('certa').href = 'https://' + getIp() + ':8002/api/v2/'; }
+  function send(obj) { if (ws && ready) { ws.send(JSON.stringify(obj)); return true; } flash('Nicht verbunden'); if (!ws || ws.readyState > 1) connect(); return false; }
+  function key(k) { if (send({ method: 'ms.remote.control', params: { Cmd: 'Click', DataOfCmd: k, Option: 'false', TypeOfRemote: 'SendRemoteKey' } })) flash('✓ ' + (NAMES[k] || k)); }
+  function text(s) { var b = btoa(unescape(encodeURIComponent(s))); if (send({ method: 'ms.remote.control', params: { Cmd: b, DataOfCmd: 'base64', TypeOfRemote: 'SendInputString' } })) flash('✓ Text gesendet'); }
+  function launch(id, label) { if (send({ method: 'ms.channel.emit', params: { event: 'ed.apps.launch', to: 'host', data: { appId: id, action_type: 'DEEP_LINK' } } })) flash('✓ ' + label + ' startet'); }
+
+  // Tasten mit Gedrückt-halten-Wiederholung
+  var repT = null, repI = null;
+  function stopRep() { clearTimeout(repT); clearInterval(repI); repT = repI = null; }
+  document.addEventListener('pointerdown', function (e) {
+    var b = e.target.closest('[data-k]'); if (!b) return;
+    e.preventDefault(); var k = b.getAttribute('data-k'); key(k);
+    if (b.hasAttribute('data-rep')) { repT = setTimeout(function () { repI = setInterval(function () { key(k); }, 130); }, 420); }
+  });
+  document.addEventListener('pointerup', stopRep); document.addEventListener('pointercancel', stopRep);
+
+  var playing = true;
+  $('pp').addEventListener('click', function () { key(playing ? 'KEY_PAUSE' : 'KEY_PLAY'); playing = !playing; });
+
+  [].forEach.call(document.querySelectorAll('[data-app]'), function (b) {
+    b.addEventListener('click', function () { launch(b.getAttribute('data-app'), b.firstChild.textContent); });
+  });
+  [].forEach.call(document.querySelectorAll('[data-tab]'), function (b) {
+    b.addEventListener('click', function () {
+      [].forEach.call(document.querySelectorAll('.view'), function (v) { v.classList.toggle('on', v.id === b.getAttribute('data-tab')); });
+      [].forEach.call(document.querySelectorAll('[data-tab]'), function (x) { x.classList.toggle('on', x === b); });
+    });
+  });
+
+  // Tasten / Touchpad
+  function mode(t) { $('rw').classList.toggle('touchmode', t); $('m-touch').classList.toggle('on', t); $('m-keys').classList.toggle('on', !t); try { localStorage.setItem('mode', t ? 't' : 'k'); } catch (e) {} }
+  $('m-keys').onclick = function () { mode(false); }; $('m-touch').onclick = function () { mode(true); };
+  try { if (localStorage.getItem('mode') === 't') mode(true); } catch (e) {}
+  var sx = 0, sy = 0, moved = false, tp = $('touch');
+  tp.addEventListener('touchstart', function (e) { var t = e.touches[0]; sx = t.clientX; sy = t.clientY; moved = false; }, { passive: true });
+  tp.addEventListener('touchmove', function (e) {
+    var t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) > 38) { key(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'KEY_RIGHT' : 'KEY_LEFT') : (dy > 0 ? 'KEY_DOWN' : 'KEY_UP')); sx = t.clientX; sy = t.clientY; moved = true; }
+  }, { passive: true });
+  tp.addEventListener('touchend', function () { if (!moved) key('KEY_ENTER'); });
+
+  $('send').onclick = function () { var v = $('txt').value; if (v) text(v); };
+  $('txt').addEventListener('keydown', function (e) { if (e.keyCode === 13) { var v = $('txt').value; if (v) text(v); } });
+  $('clr').onclick = function () { text(''); $('txt').value = ''; };
+  $('ip').value = getIp();
+  $('saveip').onclick = function () { try { localStorage.setItem('tvip', $('ip').value.trim()); } catch (e) {} flash('✓ Gespeichert'); connect(); };
+
+  connect();
+})();
+</script>
+</body>
+</html>
