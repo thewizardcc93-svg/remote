@@ -143,8 +143,6 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
     <button data-app="3201907018807" style="background:linear-gradient(135deg,#8a0a10,#e50914)">Netflix<small>falls installiert</small></button>
     <button data-app="3201606009684" style="background:linear-gradient(135deg,#12a14b,#3ddc84)">Spotify<small>falls installiert</small></button>
   </div>
-  <div class="lab">EINGANG</div>
-  <button class="glass set" data-k="KEY_SOURCE">Quelle wählen</button>
 </section>
 
 <nav class="tabs glass">
@@ -178,6 +176,7 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
     ws.onmessage = function (ev) {
       var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
       if (d.data && d.data.token) { try { localStorage.setItem('tok:' + getIp(), d.data.token); } catch (e) {} }
+      if (d.event === 'ed.apps.launch') { flash(String(d.data) === '200' ? '✓ ' + lastApp + ' gestartet' : lastApp + ': nicht gefunden'); return; }
       if (d.event === 'ms.channel.connect') {
         ready = true; retry = 0; certHint(false); status('ok', 'Verbunden · 77" OLED');
       }
@@ -196,17 +195,31 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
   function send(obj) { if (ws && ready) { ws.send(JSON.stringify(obj)); return true; } flash('Nicht verbunden'); if (!ws || ws.readyState > 1) connect(); return false; }
   function key(k) { if (send({ method: 'ms.remote.control', params: { Cmd: 'Click', DataOfCmd: k, Option: 'false', TypeOfRemote: 'SendRemoteKey' } })) flash('✓ ' + (NAMES[k] || k)); }
   function text(s) { var b = btoa(unescape(encodeURIComponent(s))); if (send({ method: 'ms.remote.control', params: { Cmd: b, DataOfCmd: 'base64', TypeOfRemote: 'SendInputString' } })) flash('✓ Text gesendet'); }
-  function launch(id, label) { if (send({ method: 'ms.channel.emit', params: { event: 'ed.apps.launch', to: 'host', data: { appId: id, action_type: 'DEEP_LINK' } } })) flash('✓ ' + label + ' startet'); }
+  var lastApp = '';
+  function launch(id, label) {
+    lastApp = label;
+    if (send({ method: 'ms.channel.emit', params: { event: 'ed.apps.launch', to: 'host', data: { appId: id, action_type: /^\d+$/.test(id) ? 'NATIVE_LAUNCH' : 'DEEP_LINK' } } })) flash(label + ' startet …');
+    // zweiter Weg (falls der erste ignoriert wird)
+    try { fetch('https://' + getIp() + ':8002/api/v2/applications/' + id, { method: 'POST', mode: 'no-cors' }).catch(function () {}); } catch (e) {}
+  }
 
   // Tasten mit Gedrückt-halten-Wiederholung
   var repT = null, repI = null;
   function stopRep() { clearTimeout(repT); clearInterval(repI); repT = repI = null; }
+  var downB = null, dx0 = 0, dy0 = 0;
   document.addEventListener('pointerdown', function (e) {
-    var b = e.target.closest('[data-k]'); if (!b) return;
-    e.preventDefault(); var k = b.getAttribute('data-k'); key(k);
-    if (b.hasAttribute('data-rep')) { repT = setTimeout(function () { repI = setInterval(function () { key(k); }, 130); }, 420); }
+    var b = e.target.closest('[data-k]'); downB = b; dx0 = e.clientX; dy0 = e.clientY; if (!b) return;
+    if (b.hasAttribute('data-rep')) {
+      e.preventDefault(); var k = b.getAttribute('data-k'); key(k);
+      repT = setTimeout(function () { repI = setInterval(function () { key(k); }, 130); }, 420);
+    }
   });
-  document.addEventListener('pointerup', stopRep); document.addEventListener('pointercancel', stopRep);
+  document.addEventListener('pointermove', function (e) { if (downB && Math.abs(e.clientX - dx0) + Math.abs(e.clientY - dy0) > 12) { downB = null; stopRep(); } });
+  document.addEventListener('pointerup', function (e) {
+    stopRep(); var b = downB; downB = null;
+    if (b && !b.hasAttribute('data-rep') && b.contains(e.target)) key(b.getAttribute('data-k'));
+  });
+  document.addEventListener('pointercancel', function () { downB = null; stopRep(); });
 
   // Ein/Aus: Fernseher an → Taste senden. Fernseher aus → Kurzbefehl „Fernseher an“ (SmartThings) starten
   $('pow').addEventListener('click', function () {
