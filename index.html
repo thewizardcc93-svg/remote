@@ -163,6 +163,15 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
   var DEF_IP = '192.168.178.23';
   var NAMES = { KEY_POWER: 'Ein / Aus', KEY_UP: 'Hoch', KEY_DOWN: 'Runter', KEY_LEFT: 'Links', KEY_RIGHT: 'Rechts', KEY_ENTER: 'OK', KEY_RETURN: 'Zurück', KEY_HOME: 'Home', KEY_GUIDE: 'TV-Programm', KEY_TOOLS: 'Menü', KEY_REWIND: 'Zurückspulen', KEY_FF: 'Vorspulen', KEY_MUTE: 'Stumm', KEY_VOLUP: 'Lauter', KEY_VOLDOWN: 'Leiser', KEY_CHUP: 'Sender +', KEY_CHDOWN: 'Sender −', KEY_RED: 'Rot', KEY_GREEN: 'Grün', KEY_YELLOW: 'Gelb', KEY_CYAN: 'Blau', KEY_SOURCE: 'Quelle', KEY_PLAY: 'Play', KEY_PAUSE: 'Pause', KEY_MORE: '123-Tasten', KEY_MENU: 'Einstellungen' };
   function $(i) { return document.getElementById(i); }
+  // Jedes iPhone meldet sich mit eigenem Namen – sonst überschreiben sich die Freigaben gegenseitig
+  function devName() {
+    var n = ''; try { n = localStorage.getItem('devname') || ''; } catch (e) {}
+    if (!n) {
+      var c = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; n = 'LLVM Remote ' + c.charAt(Math.floor(Math.random() * 24)) + c.charAt(Math.floor(Math.random() * 24)) + Math.floor(Math.random() * 10);
+      try { localStorage.setItem('devname', n); Object.keys(localStorage).forEach(function (k) { if (k.indexOf('tok:') === 0) localStorage.removeItem(k); }); } catch (e) {}
+    }
+    return n;
+  }
   function getIp() { try { return localStorage.getItem('tvip') || DEF_IP; } catch (e) { return DEF_IP; } }
   var ws = null, ready = false, retry = 0, lastT = null, hold = false;
 
@@ -175,7 +184,7 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
     ready = false; status('', 'Verbinde …');
     var tok = ''; try { tok = localStorage.getItem('tok:' + getIp()) || ''; } catch (e) {}
     var proto = /[?&]proto=ws\b/.test(location.search) ? 'ws://' + getIp() + ':8001' : 'wss://' + getIp() + ':8002';
-    var url = proto + '/api/v2/channels/samsung.remote.control?name=' + btoa('LLVM Remote') + (tok ? '&token=' + tok : '');
+    var url = proto + '/api/v2/channels/samsung.remote.control?name=' + btoa(devName()) + (tok ? '&token=' + tok : '');
     var opened = false;
     try { ws = new WebSocket(url); } catch (e) { status('bad', 'Keine Verbindung'); return; }
     ws.onmessage = function (ev) {
