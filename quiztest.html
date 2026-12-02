@@ -24,7 +24,7 @@ a{color:#ffd36b}
 <div id="st">Nicht verbunden</div>
 <div class="row"><input id="nm" placeholder="Dein Name" maxlength="16"><button class="c" id="go">Verbinden</button></div>
 <button id="bz" disabled>BUZZ!</button>
-<div id="log"></div>
+<div id="log"></div><div id="tvf" style="position:fixed;left:0;top:0;right:0;bottom:0;background:#16c26a;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font:900 34px/1.3 -apple-system,sans-serif;opacity:0;pointer-events:none;transition:opacity .3s">📺<br>Nachricht vom<br>Fernseher!</div>
 <p style="font-size:13px;opacity:.6">Kommt keine Verbindung zustande: einmal <a href="https://192.168.178.23:8002/api/v2/" target="_blank">hier</a> die Warnung bestätigen und zurückkommen. Auf dem Fernseher muss die App „LLVM Verbindungstest“ laufen.</p>
 </div>
 <script>
@@ -50,7 +50,7 @@ a{color:#ffd36b}
       if (d.event === 'ms.channel.connect') { ok = true; $('bz').disabled = false; st('ok', '✓ Mit Fernseher verbunden'); }
       else if (d.event === 'ms.channel.unauthorized') st('bad', '⚠ Vom Fernseher abgelehnt');
       else if (d.event === 'ms.channel.timeOut') st('bad', '⚠ Am Fernseher nicht bestätigt');
-      else if (d.event === 'ping') { var p = {}; try { p = JSON.parse(d.data); } catch (e) {} send('pong', JSON.stringify({ t: p.t, n: n })); if (navigator.vibrate) navigator.vibrate(50); }
+      else if (d.event === 'ping') { var p = {}; try { p = JSON.parse(d.data); } catch (e) {} send('pong', JSON.stringify({ t: p.t, n: n })); log('📺 NACHRICHT VOM FERNSEHER ANGEKOMMEN'); var f = document.getElementById('tvf'); f.style.opacity = 1; setTimeout(function () { f.style.opacity = 0; }, 2000); if (navigator.vibrate) navigator.vibrate(200); }
       else if (d.event === 'ack') { var a = {}; try { a = JSON.parse(d.data); } catch (e) {} log('✓ Fernseher hat Buzz empfangen (' + (Date.now() - a.t) + ' ms)'); }
     };
     ws.onerror = function () { log('Fehler – Zertifikat bestätigt? App läuft?'); };
