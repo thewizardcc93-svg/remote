@@ -72,6 +72,7 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
 .apps small{font-size:12px;font-weight:500;opacity:.85}
 #all-apps button{height:56px;border-radius:18px;font-size:14px;font-weight:700;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.13);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .set{height:48px;border-radius:16px;font-size:14px;font-weight:600;color:#c9cdf2}
+.gox{flex-direction:column;gap:2px}.gox em{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.3px;opacity:.85}
 </style>
 </head>
 <body>
@@ -101,10 +102,10 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
   <div class="seg glass"><button class="on" id="m-keys">Tasten</button><button id="m-touch">Touchpad</button></div>
   <div class="g5">
     <button class="glass" data-k="KEY_RETURN" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
-    <button class="glass" data-k="KEY_HOME" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
+    <button class="glass" id="homeb" aria-label="Home – LLVM Home (lang drücken: Samsung-Menü)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
     <button class="white" id="pp" aria-label="Abspielen / Pause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5v14l8-7z"/><rect x="15" y="5" width="2.6" height="14" rx="1"/><rect x="19" y="5" width="2.6" height="14" rx="1"/></svg></button>
-    <button class="glass" data-k="KEY_GUIDE" aria-label="TV-Programm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M9 9v11"/></svg></button>
-    <button class="glass" data-k="KEY_TOOLS" aria-label="Menü"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+    <button class="glass gox" data-go="photos" aria-label="Fotos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 8"/></svg><em>Fotos</em></button>
+    <button class="glass gox" data-go="cal" aria-label="Kalender"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="1.6" fill="currentColor"/></svg><em>Kalender</em></button>
   </div>
   <div class="g5">
     <button class="glass" data-k="KEY_REWIND" data-rep aria-label="Zurückspulen"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6v12l-8-6zM21 6v12l-8-6z"/></svg></button>
@@ -161,7 +162,7 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
 <script>
 (function () {
   var DEF_IP = '192.168.178.23';
-  var NAMES = { KEY_POWER: 'Ein / Aus', KEY_UP: 'Hoch', KEY_DOWN: 'Runter', KEY_LEFT: 'Links', KEY_RIGHT: 'Rechts', KEY_ENTER: 'OK', KEY_RETURN: 'Zurück', KEY_HOME: 'Home', KEY_GUIDE: 'TV-Programm', KEY_TOOLS: 'Menü', KEY_REWIND: 'Zurückspulen', KEY_FF: 'Vorspulen', KEY_MUTE: 'Stumm', KEY_VOLUP: 'Lauter', KEY_VOLDOWN: 'Leiser', KEY_CHUP: 'Sender +', KEY_CHDOWN: 'Sender −', KEY_RED: 'Rot', KEY_GREEN: 'Grün', KEY_YELLOW: 'Gelb', KEY_CYAN: 'Blau', KEY_SOURCE: 'Quelle', KEY_PLAY: 'Play', KEY_PAUSE: 'Pause', KEY_MORE: '123-Tasten', KEY_MENU: 'Einstellungen' };
+  var NAMES = { KEY_POWER: 'Ein / Aus', KEY_UP: 'Hoch', KEY_DOWN: 'Runter', KEY_LEFT: 'Links', KEY_RIGHT: 'Rechts', KEY_ENTER: 'OK', KEY_RETURN: 'Zurück', KEY_HOME: 'Home', KEY_REWIND: 'Zurückspulen', KEY_FF: 'Vorspulen', KEY_MUTE: 'Stumm', KEY_VOLUP: 'Lauter', KEY_VOLDOWN: 'Leiser', KEY_CHUP: 'Sender +', KEY_CHDOWN: 'Sender −', KEY_RED: 'Rot', KEY_GREEN: 'Grün', KEY_YELLOW: 'Gelb', KEY_CYAN: 'Blau', KEY_SOURCE: 'Quelle', KEY_PLAY: 'Play', KEY_PAUSE: 'Pause', KEY_MORE: '123-Tasten', KEY_MENU: 'Einstellungen' };
   function $(i) { return document.getElementById(i); }
   // Jedes iPhone meldet sich mit eigenem Namen – sonst überschreiben sich die Freigaben gegenseitig
   function devName() {
@@ -195,6 +196,8 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
       if (d.event === 'ms.channel.connect') {
         ready = true; retry = 0; certHint(false); status('ok', 'Verbunden · 77" OLED');
         send({ method: 'ms.channel.emit', params: { event: 'ed.installedApp.get', to: 'host' } });
+        var ah = 0; try { ah = +localStorage.getItem('autohome') || 0; localStorage.removeItem('autohome'); } catch (e) {}
+        if (ah && Date.now() - ah < 240000) setTimeout(function () { goHome(''); }, 3000);
       }
       else if (d.event === 'ms.channel.unauthorized') { hold = true; status('bad', 'Abgelehnt – hier tippen zum Neuversuch'); }
       else if (d.event === 'ms.channel.timeOut') { hold = true; status('bad', 'Nicht bestätigt – hier tippen'); }
@@ -229,7 +232,34 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
     box.innerHTML = h; $('all-lab').style.display = installed.length ? '' : 'none';
   }
   function findByName(n) { n = n.toLowerCase(); for (var i = 0; i < installed.length; i++) if (String(installed[i].name).toLowerCase().indexOf(n) >= 0) return installed[i]; return null; }
+  /* ---------- LLVM Home direkt ansteuern ---------- */
+  var HOME_ID = 'LlvmHome01.LLVMHome', lastMeta = '';
+  function goHome(target) {
+    lastApp = target === 'cal' ? 'Kalender' : target === 'photos' ? 'Fotos' : 'LLVM Home'; lastMeta = target || '';
+    tries = [[HOME_ID, 'DEEP_LINK'], [HOME_ID, 'NATIVE_LAUNCH']];
+    flash(lastApp + ' …'); nextTry();
+    if (target) hcSend(target);
+  }
+  // Zusätzlich direkte Nachricht an LLVM Home (falls die App schon läuft, geht es sofort)
+  var hcWs = null;
+  function hcSend(target) {
+    var n = 0, acked = false;
+    (function attempt() {
+      if (acked || n++ >= 4) return;
+      try { if (hcWs) { hcWs.onclose = null; hcWs.close(); } } catch (e) {}
+      var tok = ''; try { tok = localStorage.getItem('tokh:' + getIp()) || ''; } catch (e) {}
+      try { hcWs = new WebSocket('wss://' + getIp() + ':8002/api/v2/channels/com.llvm.home?name=' + btoa(devName()) + (tok ? '&token=' + tok : '')); } catch (e) { return; }
+      hcWs.onmessage = function (ev) {
+        var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+        if (d.data && d.data.token) { try { localStorage.setItem('tokh:' + getIp(), d.data.token); } catch (e) {} }
+        if (d.event === 'ms.channel.connect') hcWs.send(JSON.stringify({ method: 'ms.channel.emit', params: { event: 'go', data: target, to: 'host' } }));
+        if (d.event === 'goack') { acked = true; clearTimeout(tryT); tries = []; flash('✓ ' + lastApp); try { hcWs.close(); } catch (e) {} }
+      };
+      setTimeout(attempt, 2600);
+    })();
+  }
   function launch(ids, label) {
+    lastMeta = '';
     lastApp = label; tries = [];
     ids.split(',').forEach(function (id) { tries.push([id, 'DEEP_LINK'], [id, 'NATIVE_LAUNCH']); });
     flash(label + ' startet …'); nextTry();
@@ -238,7 +268,8 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
     clearTimeout(tryT);
     var t = tries.shift();
     if (!t) { flash(lastApp + ': auf dem Fernseher nicht gefunden'); return; }
-    send({ method: 'ms.channel.emit', params: { event: 'ed.apps.launch', to: 'host', data: { appId: t[0], action_type: t[1] } } });
+    var dt = { appId: t[0], action_type: t[1] }; if (lastMeta && t[1] === 'DEEP_LINK') dt.metaTag = lastMeta;
+    send({ method: 'ms.channel.emit', params: { event: 'ed.apps.launch', to: 'host', data: dt } });
     try { fetch('https://' + getIp() + ':8002/api/v2/applications/' + t[0], { method: 'POST', mode: 'no-cors' }).catch(function () {}); } catch (e) {}
     tryT = setTimeout(nextTry, 2500);
   }
@@ -261,10 +292,18 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
   });
   document.addEventListener('pointercancel', function () { downB = null; stopRep(); });
 
+  document.addEventListener('click', function (e) { var g = e.target.closest('[data-go]'); if (g) goHome(g.getAttribute('data-go')); });
+  (function () {
+    var hb = $('homeb'), t = 0, longp = false;
+    hb.addEventListener('pointerdown', function () { longp = false; clearTimeout(t); t = setTimeout(function () { longp = true; key('KEY_HOME'); if (navigator.vibrate) navigator.vibrate(30); }, 600); });
+    hb.addEventListener('pointerup', function () { clearTimeout(t); if (!longp) goHome(''); });
+    hb.addEventListener('pointerleave', function () { clearTimeout(t); });
+  })();
+
   // Ein/Aus: Fernseher an → Taste senden. Fernseher aus → Kurzbefehl „Fernseher an“ (SmartThings) starten
   $('pow').addEventListener('click', function () {
     if (ready) { key('KEY_POWER'); return; }
-    flash('Fernseher wird eingeschaltet …');
+    flash('Fernseher wird eingeschaltet …'); try { localStorage.setItem('autohome', String(Date.now())); } catch (e) {}
     location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('Fernseher an');
   });
   document.addEventListener('visibilitychange', function () {
