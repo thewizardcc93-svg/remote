@@ -136,6 +136,14 @@ body.nvlive .cols button .cl{opacity:1}
 .nvsheet{position:absolute;inset:0;background:rgba(10,10,26,.97);border-radius:20px;padding:10px 2px;display:none;flex-direction:column;gap:10px;z-index:5}
 .nvsheet.on{display:flex}
 .nvsheet .nvres{overflow-y:auto;flex:1;min-height:0}
+
+.nvcard{flex-direction:column;align-items:stretch;gap:10px}
+.nvtop{display:flex;gap:14px;align-items:center}
+.nvcard img{width:74px;height:108px}
+.nvcard .d{width:100%;margin-top:0;font-size:14px;line-height:1.45;-webkit-line-clamp:3;color:#d6d9f5}
+.nvcard .d:after{content:""}
+.nvcard .d.more{cursor:pointer}
+#nv-end{color:#ffd37a;font-weight:700}
 </style>
 </head>
 <body>
@@ -227,16 +235,18 @@ body.nvlive .cols button .cl{opacity:1}
 </section>
 
 <section class="view" id="v-nv">
-  <div class="nvhead"><h2>Läuft <small style="font-size:11px;opacity:.45;font-weight:600">v6.12.-C</small></h2><button class="glass nvsbtn" id="nv-sopen" aria-label="In NexVision suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Suchen</button></div>
+  <div class="nvhead"><h2>Läuft <small style="font-size:11px;opacity:.45;font-weight:600">v6.12.-D</small></h2><button class="glass nvsbtn" id="nv-sopen" aria-label="In NexVision suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Suchen</button></div>
   <div id="nv-off" class="nvoff glass">NexVision ist gerade nicht geöffnet oder spielt nichts ab.</div>
   <div id="nv-on" style="display:none;flex-direction:column;gap:9px;min-height:0;flex:1">
-    <div class="nvcard glass"><img id="nv-img" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility='visible'"><div style="min-width:0;flex:1"><div class="t" id="nv-title"></div><div class="s" id="nv-sub"></div><div class="d" id="nv-desc"></div></div></div>
+    <div class="nvcard glass"><div class="nvtop"><img id="nv-img" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility='visible'"><div style="min-width:0;flex:1"><div class="t" id="nv-title"></div><div class="s" id="nv-sub"></div><div class="s" id="nv-end"></div></div></div><div class="d" id="nv-desc"></div></div>
     <div id="nv-seekbox"><input type="range" class="nvseek" id="nv-seek" min="0" max="100" step="1" value="0"><div class="nvtimes"><span id="nv-t1"></span><span id="nv-t2"></span></div></div>
     <div class="nvbtns"><button data-nv="skip:-10" id="nv-b1">−10 s</button><button data-nv="pause" id="nv-pp">⏯</button><button data-nv="skip:30" id="nv-b2">+30 s</button><button data-nv="next" id="nv-next">Nächste ›</button></div>
     <div class="nvvol"><button data-k="KEY_MUTE" aria-label="Stumm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg></button><button data-k="KEY_VOLDOWN" data-rep>−</button><span>LAUTSTÄRKE</span><button data-k="KEY_VOLUP" data-rep>+</button></div>
     <div class="lab">TON</div><div class="nvchips" id="nv-audio"></div>
     <div class="lab">UNTERTITEL</div><div class="nvchips" id="nv-subs"></div>
+    <div class="lab">EXTRAS</div><div class="nvchips" id="nv-extra"><button id="nv-fav">☆ Merken</button><button id="nv-sleep">⏾ Schlaf-Timer: Aus</button><button id="nv-asp">▭ Bild: Original</button></div>
   </div>
+  <div class="nvsheet" id="nv-dsheet"><div class="nvhead"><h2 style="font-size:22px" id="nv-dtitle"></h2><button class="go" id="nv-dclose" style="background:rgba(255,255,255,.12);height:40px;width:52px">✕</button></div><div class="p" id="nv-dfull" style="font-size:16px;line-height:1.55;color:#e6e8ff;overflow-y:auto;flex:1;min-height:0;padding:4px 6px"></div></div>
   <div class="nvsheet" id="nv-sheet">
     <div class="row"><input class="in" id="nv-q" type="search" enterkeyhint="search" placeholder="Film, Serie oder Sender" autocomplete="off"><button class="go" id="nv-sclose" style="background:rgba(255,255,255,.12)">✕</button></div>
     <div class="nvres" id="nv-res"></div>
@@ -591,6 +601,10 @@ body.nvlive .cols button .cl{opacity:1}
     if (hasT && !nvDrag) { $('nv-seek').max = Math.floor(s.d); $('nv-seek').value = Math.floor(s.t || 0); }
     $('nv-t1').textContent = nvFmt(nvDrag ? +$('nv-seek').value : s.t); $('nv-t2').textContent = hasT ? '−' + nvFmt(s.d - (nvDrag ? +$('nv-seek').value : s.t)) : '';
     $('nv-pp').textContent = s.paused ? '▶' : '❚❚';
+    $('nv-end').textContent = hasT && !live ? 'Ende um ' + (function (d) { return (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes(); })(new Date(Date.now() + (s.d - s.t) * 1000)) + ' Uhr' : '';
+    $('nv-fav').textContent = s.fav ? '★ Gemerkt' : '☆ Merken'; $('nv-fav').className = s.fav ? 'on' : '';
+    $('nv-sleep').textContent = '⏾ Schlaf-Timer: ' + (s.sleep ? 'noch ' + s.sleep + ' Min.' : 'Aus'); $('nv-sleep').className = s.sleep ? 'on' : '';
+    var asl = ASP.filter(function (a) { return a[0] === (s.aspect || 'auto'); })[0]; $('nv-asp').textContent = '▭ Bild: ' + (asl ? asl[1] : 'Original');
     // Live: Sender wechseln statt spulen
     $('nv-b1').textContent = live ? '‹ Sender' : '−10 s'; $('nv-b1').setAttribute('data-nv', live ? 'key:KEY_CHDOWN' : 'skip:-10');
     $('nv-b2').textContent = live ? 'Sender ›' : '+30 s'; $('nv-b2').setAttribute('data-nv', live ? 'key:KEY_CHUP' : 'skip:30');
@@ -612,7 +626,13 @@ body.nvlive .cols button .cl{opacity:1}
   function nvSearch() { var q = $('nv-q').value.trim(); if (!q) return; $('nv-q').blur(); $('nv-res').innerHTML = '<div class="p">Suche …</div>'; nvCmd({ c: 'search', q: q }); }
   $('nv-sopen').onclick = function () { $('nv-sheet').classList.add('on'); setTimeout(function () { $('nv-q').focus(); }, 60); };
   $('nv-sclose').onclick = function () { $('nv-sheet').classList.remove('on'); $('nv-q').blur(); };
-  $('nv-desc').onclick = function () { this.classList.toggle('open'); };
+  // Beschreibung komplett in eigenem Fenster
+  $('nv-desc').onclick = function () { if (!this.textContent) return; $('nv-dtitle').textContent = $('nv-title').textContent; $('nv-dfull').textContent = this.textContent; $('nv-dsheet').classList.add('on'); };
+  $('nv-dclose').onclick = function () { $('nv-dsheet').classList.remove('on'); };
+  var SLEEPS = [0, 30, 60, 90, 120], ASP = [['auto', 'Original'], ['fill', 'Vollbild'], ['zoom', 'Zoom'], ['43', '4:3']];
+  $('nv-fav').onclick = function () { nvCmd({ c: 'fav' }); };
+  $('nv-sleep').onclick = function () { var cur = (nvSt && nvSt.sleep) || 0, nx = 0; for (var i = 0; i < SLEEPS.length; i++) if (SLEEPS[i] > cur + 1) { nx = SLEEPS[i]; break; } nvCmd({ c: 'sleep', m: nx }); };
+  $('nv-asp').onclick = function () { var cur = (nvSt && nvSt.aspect) || 'auto', k = 0; ASP.forEach(function (a, i) { if (a[0] === cur) k = i; }); nvCmd({ c: 'aspect', v: ASP[(k + 1) % ASP.length][0] }); };
   var nvQT = null; $('nv-q').addEventListener('input', function () { clearTimeout(nvQT); nvQT = setTimeout(function () { if ($('nv-q').value.trim().length >= 2) nvCmd({ c: 'search', q: $('nv-q').value.trim() }); }, 450); });
   $('nv-q').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); nvSearch(); } });
   $('nv-seek').addEventListener('input', function () { nvDrag = true; nvRender(); });
