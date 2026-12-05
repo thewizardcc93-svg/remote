@@ -299,7 +299,7 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
     clearTimeout(tryT);
     var t = tries.shift();
     if (!t) {
-      if (pickable) { startPick(lastApp); return; }
+      if (pickable && installed.length) { startPick(lastApp); return; }
       flash(lastApp + ': auf dem Fernseher nicht gefunden', 5000); return; }
     var dt = { appId: t[0], action_type: t[1] }; if (lastMeta && t[1] === 'DEEP_LINK') dt.metaTag = lastMeta;
     send({ method: 'ms.channel.emit', params: { event: 'ed.apps.launch', to: 'host', data: dt } });
