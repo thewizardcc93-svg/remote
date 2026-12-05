@@ -78,7 +78,7 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
 #v-main .cols button{height:24px}
 #v-main .seg{height:30px}
 @media(max-height:700px){#v-main .g5 button{height:38px}#v-main .rock{height:46px}#v-main .apps.quick button{height:42px}#v-main{gap:6px}}
-#all-apps button{height:56px;border-radius:18px;font-size:14px;font-weight:700;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.13);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#all-apps .aid{display:block;font-style:normal;font-size:9.5px;font-weight:500;opacity:.55;margin-top:3px;overflow:hidden;text-overflow:ellipsis;letter-spacing:0}#all-apps button{height:56px;border-radius:18px;font-size:14px;font-weight:700;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.13);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .set{height:48px;border-radius:16px;font-size:14px;font-weight:600;color:#c9cdf2}
 .gox{flex-direction:column;gap:2px}.gox em{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.3px;opacity:.85}
 </style>
@@ -189,7 +189,7 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
   var ws = null, ready = false, retry = 0, lastT = null, hold = false;
 
   function status(s, txt) { $('dot').className = 'dot' + (s ? ' ' + s : ''); $('stat').textContent = txt; }
-  function flash(t) { $('last').textContent = t; clearTimeout(lastT); lastT = setTimeout(function () { $('last').textContent = ''; }, 1100); }
+  function flash(t, ms) { $('last').textContent = t; clearTimeout(lastT); lastT = setTimeout(function () { $('last').textContent = ''; }, ms || 1100); }
 
   function connect() {
     hold = false;
@@ -204,7 +204,7 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
       var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
       if (d.data && d.data.token) { try { localStorage.setItem('tok:' + getIp(), d.data.token); } catch (e) {} }
       if (d.event === 'ed.installedApp.get') { var list = (d.data && (d.data.data || d.data)) || []; if (list.length) { installed = list; drawAll(); } return; }
-      if (d.event === 'ed.apps.launch') { if (String(d.data) === '200') { clearTimeout(tryT); tries = []; flash('✓ ' + lastApp + ' gestartet'); } else nextTry(); return; }
+      if (d.event === 'ed.apps.launch') { if (String(d.data) === '200') { clearTimeout(tryT); tries = []; flash('✓ ' + lastApp + ' gestartet', 3000); } else nextTry(); return; }
       if (d.event === 'ms.channel.connect') {
         ready = true; retry = 0; certHint(false); status('ok', 'Verbunden · 77" OLED');
         send({ method: 'ms.channel.emit', params: { event: 'ed.installedApp.get', to: 'host' } });
@@ -234,21 +234,34 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
     flash(Date.now() - okDown > 600 ? '✓ Menü geöffnet' : '✓ OK'); }
   function text(s) { var b = btoa(unescape(encodeURIComponent(s))); if (send({ method: 'ms.remote.control', params: { Cmd: b, DataOfCmd: 'base64', TypeOfRemote: 'SendInputString' } })) flash('✓ Text gesendet'); }
   // App-Start: alle bekannten Kennungen nacheinander probieren (je erst DEEP_LINK, dann NATIVE_LAUNCH)
-  var lastApp = '', tries = [], tryT = null, installed = [];
+  var lastApp = '', tries = [], tryT = null, installed = [], pickable = false, pickFor = '';
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function drawAll() {
     var box = $('all-apps'), h = '';
     installed.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).forEach(function (a) {
-      h += '<button class="any" data-id="' + esc(a.appId) + '">' + esc(a.name) + '</button>';
+      h += '<button class="any" data-id="' + esc(a.appId) + '">' + esc(a.name) + '<i class="aid">' + esc(a.appId) + '</i></button>';
     });
     box.innerHTML = h; $('all-lab').style.display = installed.length ? '' : 'none';
   }
+  // Knopf neu zuordnen: App aus der Liste des Fernsehers wählen, wird auf dem iPhone gemerkt
+  function startPick(label) {
+    pickFor = label; pickable = false; tries = []; clearTimeout(tryT);
+    send({ method: 'ms.channel.emit', params: { event: 'ed.installedApp.get', to: 'host' } });
+    var t = document.querySelector('[data-tab="v-apps"]'); if (t) t.click();
+    $('all-lab').style.display = ''; $('all-lab').textContent = 'TIPPE AUF DIE APP FÜR DEN KNOPF „' + label.toUpperCase() + '“';
+    $('all-lab').style.color = '#ffd60a';
+    setTimeout(function () { $('all-lab').scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 200);
+    flash(label + ' nicht gefunden – bitte in der Liste antippen', 6000);
+  }
+  function endPick() { pickFor = ''; $('all-lab').textContent = 'ALLE APPS AUF DEM FERNSEHER'; $('all-lab').style.color = ''; }
   function findByName(n) { n = n.toLowerCase(); for (var i = 0; i < installed.length; i++) if (String(installed[i].name).toLowerCase().indexOf(n) >= 0) return installed[i]; return null; }
   /* ---------- LLVM Home direkt ansteuern ---------- */
   var HOME_ID = 'LlvmHome01.LLVMHome', lastMeta = '';
   function goHome(target) {
-    lastApp = target === 'cal' ? 'Kalender' : target === 'photos' ? 'Fotos' : 'LLVM Home'; lastMeta = target || '';
-    tries = [[HOME_ID, 'DEEP_LINK'], [HOME_ID, 'NATIVE_LAUNCH']];
+    lastApp = target === 'cal' ? 'Kalender' : target === 'photos' ? 'Fotos' : target === 'nexvision' ? 'NexVision' : 'NexVision Home'; lastMeta = target || '';
+    var hid = [HOME_ID];
+    installed.forEach(function (a) { var n = String(a.name).toLowerCase().trim(); if (n === 'nexvision home' && hid.indexOf(a.appId) < 0) hid.unshift(a.appId); });
+    tries = []; hid.forEach(function (id) { tries.push([id, 'DEEP_LINK'], [id, 'NATIVE_LAUNCH']); });
     flash(lastApp + ' …'); nextTry();
     if (target) hcSend(target);
   }
@@ -265,25 +278,29 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
         var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
         if (d.data && d.data.token) { try { localStorage.setItem('tokh:' + getIp(), d.data.token); } catch (e) {} }
         if (d.event === 'ms.channel.connect') hcWs.send(JSON.stringify({ method: 'ms.channel.emit', params: { event: 'go', data: target, to: 'host' } }));
-        if (d.event === 'goack') { acked = true; clearTimeout(tryT); tries = []; flash('✓ ' + lastApp); try { hcWs.close(); } catch (e) {} }
+        if (d.event === 'goack') { acked = true; clearTimeout(tryT); tries = []; flash('✓ ' + lastApp, 3000); try { hcWs.close(); } catch (e) {} }
       };
       setTimeout(attempt, 2600);
     })();
   }
-  function launch(ids, label) {
+  function launch(ids, label, fromBtn) {
+    pickable = !!fromBtn;
     lastMeta = '';
     lastApp = label; tries = [];
     // Zuerst die App nehmen, die auf dem Fernseher genau so heißt (Apps2Samsung vergibt manchmal eigene Kennungen)
-    var want = String(label).toLowerCase(), hit = null;
-    installed.forEach(function (a) { if (!hit && String(a.name).toLowerCase() === want) hit = a; });
-    if (hit && ids.split(',').indexOf(hit.appId) < 0) ids = hit.appId + ',' + ids;
+    var want = String(label).toLowerCase(), names = want === 'nexvision' ? ['nexvision', 'llvm', 'iptv player'] : [want];
+    installed.forEach(function (a) { var n = String(a.name).toLowerCase().trim(); if (names.indexOf(n) >= 0 && ids.split(',').indexOf(a.appId) < 0) ids = a.appId + ',' + ids; });
+    var mp = ''; try { mp = localStorage.getItem('map:' + want) || ''; } catch (e) {}
+    if (mp) ids = mp + ',' + ids.split(',').filter(function (x) { return x !== mp; }).join(',');   // selbst zugeordnete App zuerst
     ids.split(',').forEach(function (id) { tries.push([id, 'DEEP_LINK'], [id, 'NATIVE_LAUNCH']); });
     flash(label + ' startet …'); nextTry();
   }
   function nextTry() {
     clearTimeout(tryT);
     var t = tries.shift();
-    if (!t) { flash(lastApp + ': auf dem Fernseher nicht gefunden'); return; }
+    if (!t) {
+      if (pickable) { startPick(lastApp); return; }
+      flash(lastApp + ': auf dem Fernseher nicht gefunden', 5000); return; }
     var dt = { appId: t[0], action_type: t[1] }; if (lastMeta && t[1] === 'DEEP_LINK') dt.metaTag = lastMeta;
     send({ method: 'ms.channel.emit', params: { event: 'ed.apps.launch', to: 'host', data: dt } });
     try { fetch('https://' + getIp() + ':8002/api/v2/applications/' + t[0], { method: 'POST', mode: 'no-cors' }).catch(function () {}); } catch (e) {}
@@ -335,7 +352,10 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
   $('pp').addEventListener('click', function () { key(playing ? 'KEY_PAUSE' : 'KEY_PLAY'); playing = !playing; });
 
   document.addEventListener('click', function (e) {
-    var a = e.target.closest('.any'); if (a) { launch(a.getAttribute('data-id'), a.textContent); return; }
+    var a = e.target.closest('.any');
+    if (a && pickFor) { var lb = pickFor; try { localStorage.setItem('map:' + lb.toLowerCase(), a.getAttribute('data-id')); } catch (x) {} endPick();
+      var m = document.querySelector('[data-tab="v-main"]'); if (m) m.click(); launch(a.getAttribute('data-id'), lb); flash('✓ Knopf „' + lb + '“ gemerkt', 3000); return; }
+    if (a) { launch(a.getAttribute('data-id'), a.firstChild.textContent); return; }
     var n = e.target.closest('[data-app-name]'); if (!n) return;
     var hit = findByName(n.getAttribute('data-app-name'));
     if (hit) launch(hit.appId, n.firstChild.textContent);
@@ -343,7 +363,11 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
       setTimeout(function () { var h2 = findByName(n.getAttribute('data-app-name')); if (h2) launch(h2.appId, n.firstChild.textContent); else flash(n.firstChild.textContent + ': auf dem Fernseher nicht gefunden'); }, 1500); }
   });
   [].forEach.call(document.querySelectorAll('[data-app]'), function (b) {
-    b.addEventListener('click', function () { launch(b.getAttribute('data-app'), b.firstChild.textContent); });
+    var lt = null, long = false;
+    b.addEventListener('pointerdown', function () { long = false; lt = setTimeout(function () { long = true; startPick(b.firstChild.textContent); }, 800); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { b.addEventListener(ev, function () { clearTimeout(lt); }); });
+    b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    b.addEventListener('click', function () { if (long) { long = false; return; } launch(b.getAttribute('data-app'), b.firstChild.textContent, true); });
   });
   [].forEach.call(document.querySelectorAll('[data-tab]'), function (b) {
     b.addEventListener('click', function () {
