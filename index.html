@@ -460,6 +460,7 @@ body.nvlive .cols button .cl{opacity:1}
 
   // ---------- Hue Sync: aus über die Bridge, ein über die Hue Sync App am Fernseher ----------
   var hue = {}; try { hue = JSON.parse(localStorage.getItem('hue') || '{}'); } catch (e) {}
+  if (!hue.app) hue.app = 'kupCeldDkX.HueSync,kupCeIdDkX.HueSync';   // Hue Sync App auf dem S90H (beide Schreibweisen l/I)
   function hueSave() { try { localStorage.setItem('hue', JSON.stringify(hue)); } catch (e) {} hueUi(); }
   function hueUi() {
     $('hue-ip').value = hue.ip || ''; $('hue-app').value = hue.app || '';
