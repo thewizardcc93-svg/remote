@@ -206,6 +206,7 @@ body.nvlive .cols button .cl{opacity:1}
   <p class="p" style="font-size:12px" id="hue-st">Der Hue-Knopf schaltet Hue Sync aus (über die Bridge) und wieder ein (startet die Hue Sync App am Fernseher).</p>
   <div class="lab">EINSTELLUNGEN</div>
   <div class="row"><input class="in" id="ip" type="text" inputmode="decimal" style="box-shadow:none;border:1px solid rgba(255,255,255,.16);font-size:16px"><button class="glass go" id="saveip" style="background:rgba(255,255,255,.1)">Speichern</button></div>
+  <p class="p" style="font-size:12px;opacity:.6">Fernbedienung Version 6.12.-C</p>
   <p class="p" style="font-size:12px">IP-Adresse des Fernsehers. Beim ersten Verbinden fragt der Fernseher einmal „Zulassen?“.</p>
 </section>
 
@@ -226,7 +227,7 @@ body.nvlive .cols button .cl{opacity:1}
 </section>
 
 <section class="view" id="v-nv">
-  <div class="nvhead"><h2>Läuft</h2><button class="glass nvsbtn" id="nv-sopen" aria-label="In NexVision suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Suchen</button></div>
+  <div class="nvhead"><h2>Läuft <small style="font-size:11px;opacity:.45;font-weight:600">v6.12.-C</small></h2><button class="glass nvsbtn" id="nv-sopen" aria-label="In NexVision suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Suchen</button></div>
   <div id="nv-off" class="nvoff glass">NexVision ist gerade nicht geöffnet oder spielt nichts ab.</div>
   <div id="nv-on" style="display:none;flex-direction:column;gap:9px;min-height:0;flex:1">
     <div class="nvcard glass"><img id="nv-img" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility='visible'"><div style="min-width:0;flex:1"><div class="t" id="nv-title"></div><div class="s" id="nv-sub"></div><div class="d" id="nv-desc"></div></div></div>
