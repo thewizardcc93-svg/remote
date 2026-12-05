@@ -501,7 +501,7 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
   // Eingabefeld automatisch öffnen, wenn am Fernseher eine Tastatur erscheint
   function imeOpen(v) { var el = $('ime'); if (el.className.indexOf(' on') < 0) { $('imein').value = v || ''; el.className = 'ime on'; try { $('imein').focus(); } catch (e) {} } }
   function imeClose() { $('ime').className = 'ime'; try { $('imein').blur(); } catch (e) {} }
-  function imeSend() { var v = $('imein').value; if (!v) return; text(v); setTimeout(function () { key('KEY_ENTER'); }, 350); setTimeout(imeClose, 500); }
+  function imeSend() { var v = $('imein').value; if (!v) return; text(v); setTimeout(function () { send({ method: 'ms.remote.control', params: { TypeOfRemote: 'SendInputEnd' } }); }, 350); setTimeout(imeClose, 500); }   // KEY_ENTER würde auf der TV-Tastatur die markierte Taste (z. B. „q“) tippen
   $('imego').onclick = imeSend;
   $('imex').onclick = imeClose;
   $('imein').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); imeSend(); } });
