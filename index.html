@@ -81,6 +81,12 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
 #all-apps .aid{display:block;font-style:normal;font-size:9.5px;font-weight:500;opacity:.55;margin-top:3px;overflow:hidden;text-overflow:ellipsis;letter-spacing:0}#all-apps button{height:56px;border-radius:18px;font-size:14px;font-weight:700;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.13);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .set{height:48px;border-radius:16px;font-size:14px;font-weight:600;color:#c9cdf2}
 .gox{flex-direction:column;gap:2px}.gox em{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.3px;opacity:.85}
+.ime{position:fixed;left:0;right:0;bottom:0;z-index:50;padding:18px 16px calc(18px + env(safe-area-inset-bottom));background:rgba(22,20,40,.97);border-radius:26px 26px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.5);border-top:1px solid rgba(255,255,255,.12);transform:translateY(110%);transition:transform .25s ease}
+.ime.on{transform:none}
+.ime .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-weight:800;font-size:17px}
+.ime .x{width:40px;height:40px;border-radius:20px;border:none;background:rgba(255,255,255,.1);color:#fff;font-size:18px}
+.ime .row{display:flex;gap:10px}
+.ime .hint{font-size:12px;opacity:.6;margin-top:10px}
 </style>
 </head>
 <body>
@@ -171,6 +177,9 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
 </nav>
 </div>
 
+<div class="ime" id="ime"><div class="hd"><span>⌨︎ Eingabe am Fernseher</span><button class="x" id="imex">✕</button></div>
+<div class="row"><input class="in" id="imein" type="search" enterkeyhint="search" placeholder="Hier tippen zum Schreiben" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button class="go" id="imego">Senden</button></div>
+<div class="hint">Am Fernseher wurde ein Eingabefeld geöffnet. Die iPhone-Tastatur öffnet sich, sobald du ins Feld tippst. Auch Diktieren geht.</div></div>
 <script>
 (function () {
   var DEF_IP = '192.168.178.23';
@@ -204,6 +213,9 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
       var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
       if (d.data && d.data.token) { try { localStorage.setItem('tok:' + getIp(), d.data.token); } catch (e) {} }
       if (d.event === 'ed.installedApp.get') { var list = (d.data && (d.data.data || d.data)) || []; if (list.length) { installed = list; drawAll(); } return; }
+      if (d.event === 'ms.remote.imeStart') { imeOpen(''); return; }
+      if (d.event === 'ms.remote.imeUpdate') { var tv = ''; try { tv = decodeURIComponent(escape(atob(d.data || ''))); } catch (x) { tv = d.data || ''; } if (document.activeElement !== $('imein')) $('imein').value = tv; return; }
+      if (d.event === 'ms.remote.imeEnd') { imeClose(); return; }
       if (d.event === 'ed.apps.launch') { if (String(d.data) === '200') { clearTimeout(tryT); tries = []; flash('✓ ' + lastApp + ' gestartet', 3000); } else nextTry(); return; }
       if (d.event === 'ms.channel.connect') {
         ready = true; retry = 0; certHint(false); status('ok', 'Verbunden · 77" OLED');
@@ -390,6 +402,13 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
   }, { passive: true });
   tp.addEventListener('touchend', function () { clearTimeout(tpHold); if (okHeld) okRelease(); else if (!moved) key('KEY_ENTER'); });
 
+  // Eingabefeld automatisch öffnen, wenn am Fernseher eine Tastatur erscheint
+  function imeOpen(v) { var el = $('ime'); if (el.className.indexOf(' on') < 0) { $('imein').value = v || ''; el.className = 'ime on'; try { $('imein').focus(); } catch (e) {} } }
+  function imeClose() { $('ime').className = 'ime'; try { $('imein').blur(); } catch (e) {} }
+  function imeSend() { var v = $('imein').value; if (!v) return; text(v); setTimeout(function () { key('KEY_ENTER'); }, 350); setTimeout(imeClose, 500); }
+  $('imego').onclick = imeSend;
+  $('imex').onclick = imeClose;
+  $('imein').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); imeSend(); } });
   $('send').onclick = function () { var v = $('txt').value; if (v) text(v); };
   $('txt').addEventListener('keydown', function (e) { if (e.keyCode === 13) { var v = $('txt').value; if (v) text(v); } });
   $('clr').onclick = function () { text(''); $('txt').value = ''; };
