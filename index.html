@@ -113,6 +113,29 @@ body.nvlive .cols button .cl{opacity:1}
 .pill.np{max-width:72%;cursor:pointer}.pill.np #stat{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #hueb.on{background:linear-gradient(135deg,rgba(255,170,60,.45),rgba(255,80,160,.45));border-color:rgba(255,200,120,.7);box-shadow:0 0 18px rgba(255,150,80,.45)}
 .pow.arm{background:rgba(255,77,109,.55)}
+
+/* Läuft: fest, ohne Scrollen */
+#v-nv{overflow:hidden;position:relative}
+#v-nv>*{min-width:0}
+.nvhead{display:flex;align-items:center;justify-content:space-between;flex:none}
+.nvhead h2{margin:4px 0 0}
+.nvsbtn{height:38px;padding:0 14px;border-radius:19px;display:flex;align-items:center;gap:7px;font-size:14px;font-weight:700}.nvsbtn svg{width:17px;height:17px}
+.nvcard{align-items:flex-start;flex:none}
+.nvcard img{width:88px;height:128px}
+.nvcard .d{font-size:12.5px;line-height:1.4;color:#c9cdf2;margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.nvcard .d.open{-webkit-line-clamp:12}
+#nv-seekbox{flex:none;padding:0 2px}
+.nvseek{display:block;width:100%;margin:0}
+.nvbtns{flex:none}.nvbtns button{height:58px;font-size:18px}
+.nvvol{flex:none;display:grid;grid-template-columns:52px 1fr auto 1fr;align-items:center;gap:8px;height:58px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);padding:0 6px}
+.nvvol button{height:48px;border-radius:12px;background:rgba(255,255,255,.08);font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center}.nvvol svg{width:19px;height:19px}
+.nvvol span{font-size:10px;font-weight:800;letter-spacing:2px;color:#c9cdf2}
+.nvchips{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;flex:none;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.nvchips::-webkit-scrollbar{display:none}
+.nvchips button{flex:none}
+.nvsheet{position:absolute;inset:0;background:rgba(10,10,26,.97);border-radius:20px;padding:10px 2px;display:none;flex-direction:column;gap:10px;z-index:5}
+.nvsheet.on{display:flex}
+.nvsheet .nvres{overflow-y:auto;flex:1;min-height:0}
 </style>
 </head>
 <body>
@@ -203,19 +226,20 @@ body.nvlive .cols button .cl{opacity:1}
 </section>
 
 <section class="view" id="v-nv">
-  <h2>Läuft gerade</h2>
-  <div id="nv-off" class="nvoff glass">NexVision ist gerade nicht geöffnet oder spielt nichts ab. Starte einen Film oder Sender – dann siehst du ihn hier.</div>
-  <div id="nv-on" style="display:none;flex-direction:column;gap:10px">
-    <div class="nvcard glass"><img id="nv-img" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility='visible'"><div style="min-width:0"><div class="t" id="nv-title"></div><div class="s" id="nv-sub"></div></div></div>
-    <div class="p glass" id="nv-desc" style="padding:12px 14px;border-radius:16px;font-size:13px;max-height:120px;overflow-y:auto"></div>
+  <div class="nvhead"><h2>Läuft</h2><button class="glass nvsbtn" id="nv-sopen" aria-label="In NexVision suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Suchen</button></div>
+  <div id="nv-off" class="nvoff glass">NexVision ist gerade nicht geöffnet oder spielt nichts ab.</div>
+  <div id="nv-on" style="display:none;flex-direction:column;gap:9px;min-height:0;flex:1">
+    <div class="nvcard glass"><img id="nv-img" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility='visible'"><div style="min-width:0;flex:1"><div class="t" id="nv-title"></div><div class="s" id="nv-sub"></div><div class="d" id="nv-desc"></div></div></div>
     <div id="nv-seekbox"><input type="range" class="nvseek" id="nv-seek" min="0" max="100" step="1" value="0"><div class="nvtimes"><span id="nv-t1"></span><span id="nv-t2"></span></div></div>
-    <div class="nvbtns"><button data-nv="skip:-10">−10 s</button><button data-nv="pause" id="nv-pp">⏯</button><button data-nv="skip:30">+30 s</button><button data-nv="next" id="nv-next">Nächste ›</button></div>
+    <div class="nvbtns"><button data-nv="skip:-10" id="nv-b1">−10 s</button><button data-nv="pause" id="nv-pp">⏯</button><button data-nv="skip:30" id="nv-b2">+30 s</button><button data-nv="next" id="nv-next">Nächste ›</button></div>
+    <div class="nvvol"><button data-k="KEY_MUTE" aria-label="Stumm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg></button><button data-k="KEY_VOLDOWN" data-rep>−</button><span>LAUTSTÄRKE</span><button data-k="KEY_VOLUP" data-rep>+</button></div>
     <div class="lab">TON</div><div class="nvchips" id="nv-audio"></div>
     <div class="lab">UNTERTITEL</div><div class="nvchips" id="nv-subs"></div>
   </div>
-  <div class="lab">IN NEXVISION SUCHEN</div>
-  <div class="row"><input class="in" id="nv-q" type="search" enterkeyhint="search" placeholder="Film, Serie oder Sender" autocomplete="off"><button class="go" id="nv-go">Suchen</button></div>
-  <div class="nvres" id="nv-res"></div>
+  <div class="nvsheet" id="nv-sheet">
+    <div class="row"><input class="in" id="nv-q" type="search" enterkeyhint="search" placeholder="Film, Serie oder Sender" autocomplete="off"><button class="go" id="nv-sclose" style="background:rgba(255,255,255,.12)">✕</button></div>
+    <div class="nvres" id="nv-res"></div>
+  </div>
 </section>
 
 <nav class="tabs glass">
@@ -558,7 +582,7 @@ body.nvlive .cols button .cl{opacity:1}
         fresh ? 'NexVision ist offen, spielt aber gerade nichts. Starte einen Film oder Sender – dann siehst du ihn hier.' : 'NexVision antwortet nicht. Ist NexVision geöffnet? (Braucht Version 32 oder neuer.)';
       return;
     }
-    $('nv-title').textContent = s.title || ''; $('nv-sub').textContent = s.sub || ''; $('nv-desc').textContent = s.desc || ''; $('nv-desc').style.display = s.desc ? '' : 'none';
+    $('nv-title').textContent = s.title || ''; $('nv-sub').textContent = s.sub || ''; if ($('nv-desc').textContent !== (s.desc || '')) { $('nv-desc').textContent = s.desc || ''; $('nv-desc').classList.remove('open'); } $('nv-desc').style.display = s.desc ? '' : 'none';
     if (s.img) { if ($('nv-img').getAttribute('src') !== s.img) $('nv-img').src = s.img; } else $('nv-img').removeAttribute('src');
     var live = s.kind === 'live', hasT = s.d > 0;
     $('nv-seekbox').style.display = hasT ? '' : 'none';
@@ -566,10 +590,12 @@ body.nvlive .cols button .cl{opacity:1}
     if (hasT && !nvDrag) { $('nv-seek').max = Math.floor(s.d); $('nv-seek').value = Math.floor(s.t || 0); }
     $('nv-t1').textContent = nvFmt(nvDrag ? +$('nv-seek').value : s.t); $('nv-t2').textContent = hasT ? '−' + nvFmt(s.d - (nvDrag ? +$('nv-seek').value : s.t)) : '';
     $('nv-pp').textContent = s.paused ? '▶' : '❚❚';
+    // Live: Sender wechseln statt spulen
+    $('nv-b1').textContent = live ? '‹ Sender' : '−10 s'; $('nv-b1').setAttribute('data-nv', live ? 'key:KEY_CHDOWN' : 'skip:-10');
+    $('nv-b2').textContent = live ? 'Sender ›' : '+30 s'; $('nv-b2').setAttribute('data-nv', live ? 'key:KEY_CHUP' : 'skip:30');
     $('nv-next').style.visibility = s.kind === 'episode' ? '' : 'hidden';
-    [].forEach.call(document.querySelectorAll('.nvbtns [data-nv^="skip"]'), function (b) { b.style.visibility = live ? 'hidden' : ''; });
     function chips(box, arr, type) {
-      var h = ''; (arr || []).forEach(function (a) { h += '<button class="' + (a.on ? 'on' : '') + '" data-nvt="' + type + '" data-i="' + a.i + '" data-l="' + esc(a.l) + '" data-lang="' + esc(a.lang || '') + '">' + esc(a.l) + '</button>'; });
+      var h = '', n = 0; (arr || []).forEach(function (a) { var l = a.l; if (a.i >= 0) { n++; if (/^(Unbekannt|UND)\b/i.test(l)) l = (type === 'sub' ? 'Untertitel ' : 'Tonspur ') + n + l.replace(/^(Unbekannt|UND)/i, ''); } h += '<button class="' + (a.on ? 'on' : '') + '" data-nvt="' + type + '" data-i="' + a.i + '" data-l="' + esc(l) + '" data-lang="' + esc(a.lang || '') + '">' + esc(l) + '</button>'; });
       box.innerHTML = h || '<span class="p" style="font-size:12px">–</span>';
     }
     chips($('nv-audio'), s.audio, 'audio'); chips($('nv-subs'), s.subs, 'sub');
@@ -583,17 +609,20 @@ body.nvlive .cols button .cl{opacity:1}
     $('nv-res').innerHTML = h || '<div class="p">Nichts gefunden.</div>';
   }
   function nvSearch() { var q = $('nv-q').value.trim(); if (!q) return; $('nv-q').blur(); $('nv-res').innerHTML = '<div class="p">Suche …</div>'; nvCmd({ c: 'search', q: q }); }
-  $('nv-go').onclick = nvSearch;
+  $('nv-sopen').onclick = function () { $('nv-sheet').classList.add('on'); setTimeout(function () { $('nv-q').focus(); }, 60); };
+  $('nv-sclose').onclick = function () { $('nv-sheet').classList.remove('on'); $('nv-q').blur(); };
+  $('nv-desc').onclick = function () { this.classList.toggle('open'); };
+  var nvQT = null; $('nv-q').addEventListener('input', function () { clearTimeout(nvQT); nvQT = setTimeout(function () { if ($('nv-q').value.trim().length >= 2) nvCmd({ c: 'search', q: $('nv-q').value.trim() }); }, 450); });
   $('nv-q').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); nvSearch(); } });
   $('nv-seek').addEventListener('input', function () { nvDrag = true; nvRender(); });
   $('nv-seek').addEventListener('change', function () { nvCmd({ c: 'seek', t: +$('nv-seek').value }); setTimeout(function () { nvDrag = false; }, 1500); });
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-nv]');
-    if (b) { var v = b.getAttribute('data-nv'); if (v.indexOf('skip:') === 0) nvCmd({ c: 'skip', s: +v.slice(5) }); else nvCmd({ c: v }); return; }
+    if (b) { var v = b.getAttribute('data-nv'); if (v.indexOf('key:') === 0) key(v.slice(4)); else if (v.indexOf('skip:') === 0) nvCmd({ c: 'skip', s: +v.slice(5) }); else nvCmd({ c: v }); return; }
     var c = e.target.closest('[data-nvt]');
     if (c) { nvCmd({ c: c.getAttribute('data-nvt'), i: +c.getAttribute('data-i'), l: c.getAttribute('data-l'), lang: c.getAttribute('data-lang') }); return; }
     var r = e.target.closest('[data-nvk]');
-    if (r) { nvCmd({ c: 'open', k: r.getAttribute('data-nvk'), play: r.getAttribute('data-kind') === 'movie' }); flash('Startet am Fernseher …', 2500); }
+    if (r) { nvCmd({ c: 'open', k: r.getAttribute('data-nvk'), play: r.getAttribute('data-kind') === 'movie' }); flash('Startet am Fernseher …', 2500); $('nv-sheet').classList.remove('on'); }
   });
 
   // Eingabefeld automatisch öffnen, wenn am Fernseher eine Tastatur erscheint
