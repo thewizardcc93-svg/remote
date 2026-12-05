@@ -127,7 +127,7 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
     <div class="rock glass"><button data-k="KEY_CHDOWN" aria-label="Sender runter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button><div>SENDER</div><button data-k="KEY_CHUP" aria-label="Sender hoch"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 15l6-6 6 6"/></svg></button></div>
   </div>
   <div class="apps quick">
-    <button data-app="IpTvPlay01.IPTVPlayer" style="background:linear-gradient(135deg,#2a2a33,#4a4a58);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 8px 22px rgba(0,0,0,.35)">NexVision<small>Fernsehen, Filme, Serien</small></button>
+    <button data-app="mcHvbTHWk0.IPTVPlayer,mcHvbTHWkO.IPTVPlayer,IpTvPlay01.IPTVPlayer" style="background:linear-gradient(135deg,#2a2a33,#4a4a58);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 8px 22px rgba(0,0,0,.35)">NexVision<small>Fernsehen, Filme, Serien</small></button>
     <button data-app="RLG7q8qF4a.dummy,RLG7q8qF4a" style="background:linear-gradient(135deg,#1fd1c1,#6c7bff)">Dummy<small>YouTube-Alternative</small></button>
   </div>
   <div class="cols">
@@ -153,8 +153,8 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
   <h2>Apps</h2>
   <div class="lab">MEINE APPS</div>
   <div class="apps">
-    <button data-app="IpTvPlay01.IPTVPlayer" style="background:linear-gradient(135deg,#5b3bff,#b45cff)">NexVision<small>Fernsehen, Filme, Serien</small></button>
-    <button data-app="LlvmHome01.LLVMHome" style="background:linear-gradient(135deg,#00a8c6,#3da5ff)">NexVision Home<small>Startseite</small></button>
+    <button data-app="mcHvbTHWk0.IPTVPlayer,mcHvbTHWkO.IPTVPlayer,IpTvPlay01.IPTVPlayer" style="background:linear-gradient(135deg,#5b3bff,#b45cff)">NexVision<small>Fernsehen, Filme, Serien</small></button>
+    <button data-app="m7w7jts1Qj.LLVMHome,m7w7jtslQj.LLVMHome,m7w7jtsIQj.LLVMHome,LlvmHome01.LLVMHome" style="background:linear-gradient(135deg,#00a8c6,#3da5ff)">NexVision Home<small>Startseite</small></button>
     <button data-app="LlvmTube01.LLVMTube" style="background:linear-gradient(135deg,#ff3d6e,#ff8a3d)">LLVM Tube<small>Musik &amp; Videos</small></button>
     <button data-app="111299001912,9Ur5IzDKqV.TizenYouTube,com.samsung.tv.cobalt-yt" style="background:linear-gradient(135deg,#c4302b,#ff5c5c)">YouTube<small>Original-App</small></button>
     <button data-app="RLG7q8qF4a.dummy,RLG7q8qF4a" style="background:linear-gradient(135deg,#1fd1c1,#6c7bff)">Dummy<small>YouTube-Alternative</small></button>
@@ -256,10 +256,10 @@ input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
   function endPick() { pickFor = ''; $('all-lab').textContent = 'ALLE APPS AUF DEM FERNSEHER'; $('all-lab').style.color = ''; }
   function findByName(n) { n = n.toLowerCase(); for (var i = 0; i < installed.length; i++) if (String(installed[i].name).toLowerCase().indexOf(n) >= 0) return installed[i]; return null; }
   /* ---------- LLVM Home direkt ansteuern ---------- */
-  var HOME_ID = 'LlvmHome01.LLVMHome', lastMeta = '';
+  var HOME_ID = 'm7w7jts1Qj.LLVMHome,m7w7jtslQj.LLVMHome,m7w7jtsIQj.LLVMHome,LlvmHome01.LLVMHome', lastMeta = '';
   function goHome(target) {
     lastApp = target === 'cal' ? 'Kalender' : target === 'photos' ? 'Fotos' : target === 'nexvision' ? 'NexVision' : 'NexVision Home'; lastMeta = target || '';
-    var hid = [HOME_ID];
+    var hid = HOME_ID.split(',');
     installed.forEach(function (a) { var n = String(a.name).toLowerCase().trim(); if (n === 'nexvision home' && hid.indexOf(a.appId) < 0) hid.unshift(a.appId); });
     tries = []; hid.forEach(function (id) { tries.push([id, 'DEEP_LINK'], [id, 'NATIVE_LAUNCH']); });
     flash(lastApp + ' …'); nextTry();
