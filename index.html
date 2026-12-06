@@ -214,7 +214,7 @@ body.nvlive .cols button .cl{opacity:1}
   <p class="p" style="font-size:12px" id="hue-st">Der Hue-Knopf schaltet Hue Sync aus (über die Bridge) und wieder ein (startet die Hue Sync App am Fernseher).</p>
   <div class="lab">EINSTELLUNGEN</div>
   <div class="row"><input class="in" id="ip" type="text" inputmode="decimal" style="box-shadow:none;border:1px solid rgba(255,255,255,.16);font-size:16px"><button class="glass go" id="saveip" style="background:rgba(255,255,255,.1)">Speichern</button></div>
-  <p class="p" style="font-size:12px;opacity:.6">Fernbedienung Version 6.12.-K</p>
+  <p class="p" style="font-size:12px;opacity:.6">Fernbedienung Version 6.12.-L</p>
   <p class="p" style="font-size:12px">IP-Adresse des Fernsehers. Beim ersten Verbinden fragt der Fernseher einmal „Zulassen?“.</p>
 </section>
 
@@ -235,7 +235,7 @@ body.nvlive .cols button .cl{opacity:1}
 </section>
 
 <section class="view" id="v-nv">
-  <div class="nvhead"><h2>Läuft <small style="font-size:11px;opacity:.45;font-weight:600">v6.12.-K</small></h2><div style="display:flex;gap:8px"><button class="glass nvsbtn" id="nv-gopen" aria-label="NexVision-Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h6"/></svg>Sortieren</button><button class="glass nvsbtn" id="nv-sopen" aria-label="In NexVision suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Suchen</button></div></div>
+  <div class="nvhead"><h2>Läuft <small style="font-size:11px;opacity:.45;font-weight:600">v6.12.-L</small></h2><div style="display:flex;gap:8px"><button class="glass nvsbtn" id="nv-gopen" aria-label="NexVision-Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Optionen</button><button class="glass nvsbtn" id="nv-sopen" aria-label="In NexVision suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Suchen</button></div></div>
   <div id="nv-off" class="nvoff glass">NexVision ist gerade nicht geöffnet oder spielt nichts ab.</div>
   <div id="nv-on" style="display:none;flex-direction:column;gap:9px;min-height:0;flex:1">
     <div class="nvcard glass"><div class="nvtop"><img id="nv-img" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility='visible'"><div style="min-width:0;flex:1"><div class="t" id="nv-title"></div><div class="s" id="nv-sub"></div><div class="s" id="nv-end"></div></div></div><div class="d" id="nv-desc"></div></div>
@@ -248,12 +248,14 @@ body.nvlive .cols button .cl{opacity:1}
   </div>
   <div class="nvsheet" id="nv-dsheet"><div class="nvhead"><h2 style="font-size:22px" id="nv-dtitle"></h2><button class="go" id="nv-dclose" style="background:rgba(255,255,255,.12);height:40px;width:52px">✕</button></div><div class="p" id="nv-dfull" style="font-size:16px;line-height:1.55;color:#e6e8ff;overflow-y:auto;flex:1;min-height:0;padding:4px 6px"></div></div>
   <div class="nvsheet" id="nv-gsheet">
-    <div class="nvhead"><h2 style="font-size:24px">NexVision</h2><button class="go" id="nv-gclose" style="background:rgba(255,255,255,.12);height:40px;width:52px">✕</button></div>
+    <div class="nvhead"><h2 style="font-size:24px">Optionen</h2><button class="go" id="nv-gclose" style="background:rgba(255,255,255,.12);height:40px;width:52px">✕</button></div>
+    <div id="nv-sets" style="display:flex;flex-direction:column;gap:6px;overflow-y:auto;min-height:0;flex:1"></div>
+    <div class="lab" style="flex:none;margin-top:4px">WARTUNG</div>
     <button class="glass" id="nv-refresh" style="height:56px;border-radius:18px;font-size:17px;font-weight:800;flex:none">⟳ Inhalte aktualisieren</button>
     <div class="p" style="font-size:12px;margin-top:-4px;flex:none">Lädt Sender, Filme und Serien neu vom Anbieter.</div>
     <button class="glass" id="nv-cache" style="height:48px;border-radius:16px;font-size:15px;font-weight:700;flex:none">🗑 Zwischenspeicher leeren</button>
     <div class="p" style="font-size:12px;margin-top:-4px;flex:none">Hilft, wenn Listen oder Bilder falsch angezeigt werden. Eine laufende Wiedergabe wird dabei beendet.</div>
-    <div id="nv-sets" style="display:flex;flex-direction:column;gap:6px;overflow-y:auto;min-height:0;flex:1"></div>
+
   </div>
   <div class="nvsheet" id="nv-sheet">
     <div class="row"><input class="in" id="nv-q" type="search" enterkeyhint="search" placeholder="Film, Serie oder Sender" autocomplete="off"><button class="go" id="nv-sclose" style="background:rgba(255,255,255,.12)">✕</button></div>
@@ -657,9 +659,13 @@ body.nvlive .cols button .cl{opacity:1}
   function nvSets() {
     var s = nvSt || {}, h = '';
     $('nv-refresh').textContent = s.refreshing ? '⟳ Wird aktualisiert …' : '⟳ Inhalte aktualisieren';
-    (s.set || []).forEach(function (r) {
-      h += '<div class="lab" style="margin-top:8px">' + esc(r.l.toUpperCase()) + '</div><div class="nvchips" style="flex-wrap:wrap;overflow:visible">';
-      r.o.forEach(function (o) { h += '<button class="' + (o[0] === r.cur ? 'on' : '') + '" data-nvset="' + esc(r.id) + '" data-v="' + esc(o[0]) + '">' + esc(o[1]) + '</button>'; });
+    // Kurz und verständlich: „Reihenfolge“ braucht niemand, Beschriftungen knapp
+    var TITLE = { sortVod: 'Filme & Serien sortieren nach', sortLive: 'Sender sortieren nach', minRating: 'Nur Titel ab Bewertung' };
+    var NAMES = { rating: 'Beste', added: 'Neu hinzugefügt', year: 'Neueste Filme', az: 'A–Z', num: 'Kanalnummer', '0': 'Alle' };
+    var ORDER = { sortVod: 0, minRating: 1, sortLive: 2 };
+    (s.set || []).filter(function (r) { return r.id !== 'dir'; }).sort(function (a, b) { return ORDER[a.id] - ORDER[b.id]; }).forEach(function (r) {
+      h += '<div class="lab" style="margin-top:8px">' + esc((TITLE[r.id] || r.l).toUpperCase()) + '</div><div class="nvchips" style="flex-wrap:wrap;overflow:visible">';
+      r.o.forEach(function (o) { var nm = NAMES[o[0]] || o[1].replace(/^ab ★ (\d)\.0$/, '★ $1+'); h += '<button class="' + (o[0] === r.cur ? 'on' : '') + '" data-nvset="' + esc(r.id) + '" data-v="' + esc(o[0]) + '">' + esc(nm) + '</button>'; });
       h += '</div>';
     });
     $('nv-sets').innerHTML = h || '<div class="p">Keine Verbindung zu NexVision.</div>';
@@ -668,7 +674,7 @@ body.nvlive .cols button .cl{opacity:1}
   $('nv-gclose').onclick = function () { $('nv-gsheet').classList.remove('on'); };
   $('nv-refresh').onclick = function () { nvCmd({ c: 'refresh' }); this.textContent = '⟳ Wird aktualisiert …'; flash('Inhalte werden aktualisiert …', 3000); };
   $('nv-cache').onclick = function () { if (nvSt && nvSt.on && !confirm('Die laufende Wiedergabe wird beendet. Zwischenspeicher trotzdem leeren?')) return; nvCmd({ c: 'cache' }); flash('Zwischenspeicher wird geleert …', 3000); $('nv-gsheet').classList.remove('on'); };
-  $('nv-sets').addEventListener('click', function (e) { var b = e.target.closest('[data-nvset]'); if (!b) return; nvCmd({ c: 'set', id: b.getAttribute('data-nvset'), v: b.getAttribute('data-v') }); [].forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); }); });
+  $('nv-sets').addEventListener('click', function (e) { var b = e.target.closest('[data-nvset]'); if (!b) return; nvCmd({ c: 'set', id: b.getAttribute('data-nvset'), v: b.getAttribute('data-v') }); var dr = ((nvSt && nvSt.set) || []).filter(function (r) { return r.id === 'dir'; })[0]; if (b.getAttribute('data-nvset') === 'sortVod' && dr && dr.cur === 'rev') setTimeout(function () { nvCmd({ c: 'set', id: 'dir', v: 'std' }); }, 300); [].forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); }); });
   $('nv-sopen').onclick = function () { $('nv-sheet').classList.add('on'); setTimeout(function () { $('nv-q').focus(); }, 60); };
   $('nv-sclose').onclick = function () { $('nv-sheet').classList.remove('on'); $('nv-q').blur(); };
   // Beschreibung komplett in eigenem Fenster
