@@ -235,7 +235,7 @@ body.nvlive .cols button .cl{opacity:1}
 </section>
 
 <section class="view" id="v-nv">
-  <div class="nvhead"><h2>Läuft <small style="font-size:11px;opacity:.45;font-weight:600">v6.12.-D</small></h2><button class="glass nvsbtn" id="nv-sopen" aria-label="In NexVision suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Suchen</button></div>
+  <div class="nvhead"><h2>Läuft <small style="font-size:11px;opacity:.45;font-weight:600">v6.12.-G</small></h2><button class="glass nvsbtn" id="nv-sopen" aria-label="In NexVision suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Suchen</button></div>
   <div id="nv-off" class="nvoff glass">NexVision ist gerade nicht geöffnet oder spielt nichts ab.</div>
   <div id="nv-on" style="display:none;flex-direction:column;gap:9px;min-height:0;flex:1">
     <div class="nvcard glass"><div class="nvtop"><img id="nv-img" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility='visible'"><div style="min-width:0;flex:1"><div class="t" id="nv-title"></div><div class="s" id="nv-sub"></div><div class="s" id="nv-end"></div></div></div><div class="d" id="nv-desc"></div></div>
@@ -529,10 +529,23 @@ body.nvlive .cols button .cl{opacity:1}
       }
       if (!hue.app) { flash('App-ID der Hue Sync App fehlt', 3000); openHueSetup(); return; }
       flash('Hue Sync wird gestartet …', 4000);
+      var backTo = Date.now() - nvSeen < 15000 && nvSt && nvSt.on;   // lief gerade NexVision? Dann danach dorthin zurück
       launch(hue.app, 'Hue Sync');
-      // Die App öffnet mit markiertem Start-Schalter: einmal OK, dann zurück zum vorigen Bild
-      setTimeout(function () { key('KEY_ENTER'); }, 6000);
-      setTimeout(function () { hueGroups(function (g2) { var on = g2 && g2.some(function (x) { return x.active; }); if (on) { key('KEY_RETURN'); flash('Hue Sync an', 2500); } else flash('Hue Sync: bitte in der App einmal OK drücken', 4000); hueRefresh(); }); }, 9500);
+      // Der runde Start-Knopf ist beim Öffnen markiert: OK drücken, sobald die App geladen ist.
+      // Läuft Sync danach noch nicht, nach 4 s noch einmal (höchstens 2 Versuche).
+      var tries2 = 0;
+      function pressStart() { hueGroups(function (g3) { var on3 = g3 && g3.some(function (x) { return x.active; }); if (on3 || tries2 >= 2) return; tries2++; key('KEY_ENTER'); setTimeout(pressStart, 4500); }); }
+      setTimeout(pressStart, 6500);
+      // Bis zu 40 s warten: sobald Sync läuft (auch wenn du selbst OK drückst), automatisch zurück
+      var t0 = Date.now(), hinted = false;
+      (function poll() {
+        hueGroups(function (g2) {
+          var on = g2 && g2.some(function (x) { return x.active; });
+          if (on) { hueRefresh(); flash('Hue Sync an', 2500); setTimeout(function () { if (backTo) launch('mcHvbTHWk0.IPTVPlayer,mcHvbTHWkO.IPTVPlayer', 'NexVision'); else key('KEY_RETURN'); }, 800); return; }
+          if (!hinted && Date.now() - t0 > 17000) { hinted = true; flash('Bitte in der Hue App einmal „Sync starten“ – ich springe danach zurück', 6000); }
+          if (Date.now() - t0 < 40000) setTimeout(poll, 1200); else hueRefresh();
+        });
+      })();
     });
   }
   function openHueSetup() { document.querySelector('[data-tab="v-type"]').click(); setTimeout(function () { $('hue-lab').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150); }
@@ -629,7 +642,7 @@ body.nvlive .cols button .cl{opacity:1}
   // Beschreibung komplett in eigenem Fenster
   $('nv-desc').onclick = function () { if (!this.textContent) return; $('nv-dtitle').textContent = $('nv-title').textContent; $('nv-dfull').textContent = this.textContent; $('nv-dsheet').classList.add('on'); };
   $('nv-dclose').onclick = function () { $('nv-dsheet').classList.remove('on'); };
-  var SLEEPS = [0, 30, 60, 90, 120], ASP = [['auto', 'Original'], ['fill', 'Vollbild'], ['zoom', 'Zoom'], ['43', '4:3']];
+  var SLEEPS = [0, 30, 60, 90, 120], ASP = [['auto', 'Original'], ['zoom2', 'Halber Zoom'], ['zoom', 'Zoom'], ['fill', 'Vollbild'], ['43', '4:3']];
   $('nv-fav').onclick = function () { nvCmd({ c: 'fav' }); };
   $('nv-sleep').onclick = function () { var cur = (nvSt && nvSt.sleep) || 0, nx = 0; for (var i = 0; i < SLEEPS.length; i++) if (SLEEPS[i] > cur + 1) { nx = SLEEPS[i]; break; } nvCmd({ c: 'sleep', m: nx }); };
   $('nv-asp').onclick = function () { var cur = (nvSt && nvSt.aspect) || 'auto', k = 0; ASP.forEach(function (a, i) { if (a[0] === cur) k = i; }); nvCmd({ c: 'aspect', v: ASP[(k + 1) % ASP.length][0] }); };
