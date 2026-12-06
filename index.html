@@ -235,7 +235,7 @@ body.nvlive .cols button .cl{opacity:1}
 </section>
 
 <section class="view" id="v-nv">
-  <div class="nvhead"><h2>Läuft <small style="font-size:11px;opacity:.45;font-weight:600">v6.12.-H</small></h2><button class="glass nvsbtn" id="nv-sopen" aria-label="In NexVision suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Suchen</button></div>
+  <div class="nvhead"><h2>Läuft <small style="font-size:11px;opacity:.45;font-weight:600">v6.12.-I</small></h2><button class="glass nvsbtn" id="nv-sopen" aria-label="In NexVision suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Suchen</button></div>
   <div id="nv-off" class="nvoff glass">NexVision ist gerade nicht geöffnet oder spielt nichts ab.</div>
   <div id="nv-on" style="display:none;flex-direction:column;gap:9px;min-height:0;flex:1">
     <div class="nvcard glass"><div class="nvtop"><img id="nv-img" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility='visible'"><div style="min-width:0;flex:1"><div class="t" id="nv-title"></div><div class="s" id="nv-sub"></div><div class="s" id="nv-end"></div></div></div><div class="d" id="nv-desc"></div></div>
@@ -301,7 +301,7 @@ body.nvlive .cols button .cl{opacity:1}
       if (d.event === 'ms.remote.imeStart') { imeOpen(''); return; }
       if (d.event === 'ms.remote.imeUpdate') { var tv = ''; try { tv = decodeURIComponent(escape(atob(d.data || ''))); } catch (x) { tv = d.data || ''; } if (document.activeElement !== $('imein')) $('imein').value = tv; return; }
       if (d.event === 'ms.remote.imeEnd') { imeClose(); return; }
-      if (d.event === 'ed.apps.launch') { if (String(d.data) === '200') { clearTimeout(tryT); tries = []; flash('✓ ' + lastApp + ' gestartet', 3000); } else nextTry(); return; }
+      if (d.event === 'ed.apps.launch') { if (String(d.data) === '200') { clearTimeout(tryT); tries = []; if (lastApp === 'Hue Sync' && curTry && hue.app !== curTry) { hue.app = curTry; hueSave(); } flash('✓ ' + lastApp + ' gestartet', 3000); } else nextTry(); return; }
       if (d.event === 'ms.channel.connect') {
         ready = true; retry = 0; certHint(false); status('ok', 'Verbunden · 77" OLED');
         send({ method: 'ms.channel.emit', params: { event: 'ed.installedApp.get', to: 'host' } });
@@ -332,7 +332,7 @@ body.nvlive .cols button .cl{opacity:1}
     flash(Date.now() - okDown > 600 ? '✓ Menü geöffnet' : '✓ OK'); }
   function text(s) { var b = btoa(unescape(encodeURIComponent(s))); if (send({ method: 'ms.remote.control', params: { Cmd: b, DataOfCmd: 'base64', TypeOfRemote: 'SendInputString' } })) flash('✓ Text gesendet'); }
   // App-Start: alle bekannten Kennungen nacheinander probieren (je erst DEEP_LINK, dann NATIVE_LAUNCH)
-  var lastApp = '', tries = [], tryT = null, installed = [], pickable = false, pickFor = '';
+  var curTry = '', lastApp = '', tries = [], tryT = null, installed = [], pickable = false, pickFor = '';
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function drawAll() {
     var box = $('all-apps'), h = '';
@@ -399,6 +399,7 @@ body.nvlive .cols button .cl{opacity:1}
     if (!t) {
       if (pickable && installed.length) { startPick(lastApp); return; }
       flash(lastApp + ': auf dem Fernseher nicht gefunden', 5000); return; }
+    curTry = t[0];
     var dt = { appId: t[0], action_type: t[1] }; if (lastMeta && t[1] === 'DEEP_LINK') dt.metaTag = lastMeta;
     send({ method: 'ms.channel.emit', params: { event: 'ed.apps.launch', to: 'host', data: dt } });
     try { fetch('https://' + getIp() + ':8002/api/v2/applications/' + t[0], { method: 'POST', mode: 'no-cors' }).catch(function () {}); } catch (e) {}
@@ -531,28 +532,29 @@ body.nvlive .cols button .cl{opacity:1}
       flash('Hue Sync wird gestartet …', 4000);
       var backTo = Date.now() - nvSeen < 15000 && nvSt && nvSt.on;   // lief gerade NexVision? Dann danach dorthin zurück
       launch(hue.app, 'Hue Sync');
-      // Der runde Start-Knopf ist beim Öffnen markiert: OK drücken, sobald die App geladen ist.
-      // Läuft Sync danach noch nicht, nach 4 s noch einmal (höchstens 2 Versuche).
-      var tries2 = 0;
-      function pressStart() { hueGroups(function (g3) { var on3 = g3 && g3.some(function (x) { return x.active; }); if (on3 || tries2 >= 2) return; tries2++; key('KEY_ENTER'); setTimeout(pressStart, 4500); }); }
-      setTimeout(pressStart, 6500);
-      // Bis zu 40 s warten: sobald Sync läuft (auch wenn du selbst OK drückst), automatisch zurück
-      var t0 = Date.now(), hinted = false;
-      (function poll() {
-        hueGroups(function (g2) {
-          var on = g2 && g2.some(function (x) { return x.active; });
-          if (on) {
-            hueRefresh(); flash('Hue Sync an', 2500);
-            // Hue-App beenden (Sync läuft weiter): ZURÜCK öffnet „App beenden?“, OK bestätigt „Beenden“
-            setTimeout(function () { key('KEY_RETURN'); }, 900);
-            setTimeout(function () { key('KEY_ENTER'); }, 2200);
-            if (backTo) setTimeout(function () { launch('mcHvbTHWk0.IPTVPlayer,mcHvbTHWkO.IPTVPlayer', 'NexVision'); }, 3800);
-            return;
-          }
-          if (!hinted && Date.now() - t0 > 17000) { hinted = true; flash('Bitte in der Hue App einmal „Sync starten“ – ich springe danach zurück', 6000); }
-          if (Date.now() - t0 < 40000) setTimeout(poll, 1200); else hueRefresh();
-        });
-      })();
+      var presses = 0, done = false, t0 = Date.now();
+      function finish() {
+        done = true; hueRefresh(); flash('✓ Hue Sync an – zurück …', 3000);
+        // Hue-App beenden (Sync läuft weiter): ZURÜCK öffnet „App beenden?“, OK bestätigt „Beenden“
+        setTimeout(function () { key('KEY_RETURN'); }, 900);
+        setTimeout(function () { key('KEY_ENTER'); }, 2300);
+        if (backTo) setTimeout(function () { launch('mcHvbTHWk0.IPTVPlayer,mcHvbTHWkO.IPTVPlayer', 'NexVision'); }, 4000);
+      }
+      function press() {
+        if (done) return;
+        presses++; flash('Hue Sync: Start-Knopf wird gedrückt …', 2500); key('KEY_ENTER');
+        // erst NACH dem Drücken prüfen, ob Sync läuft
+        var t1 = Date.now();
+        (function check() {
+          hueGroups(function (g) {
+            if (done) return;
+            if (g && g.some(function (x) { return x.active; })) { finish(); return; }
+            if (Date.now() - t1 < 5000) { setTimeout(check, 1000); return; }
+            if (presses < 2) press(); else flash('Hue Sync: bitte in der App den runden Knopf drücken', 5000);
+          });
+        })();
+      }
+      setTimeout(press, 7000);
     });
   }
   function openHueSetup() { document.querySelector('[data-tab="v-type"]').click(); setTimeout(function () { $('hue-lab').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150); }
