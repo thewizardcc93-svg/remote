@@ -1,0 +1,20 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>NexVision Remote 7 – Layout-Test</title><style>
+body{font:15px system-ui;margin:20px;background:#1a1a1a;color:white}h1{font-size:23px}#frames{display:flex;gap:14px;flex-wrap:wrap}iframe{display:block;border:1px solid #888;background:black}pre{white-space:pre-wrap;line-height:1.55}.pass{color:#7dffa1}.fail{color:#ff9797}
+</style></head><body><h1>NexVision Remote 7 – Layout-Test</h1><p>Offline-Layoutprüfung bei vier iPhone-Viewportgrößen. Keine TV-Steuerung. Die Browser-Höhen sind simuliert, keine realen Safari-Geräte.</p><pre id="result">Prüfung startet …</pre><div id="frames"></div><script>
+const sizes=[[390,650],[414,700],[390,844],[414,896]],views=['v-overview','v-main','v-audio','v-light','v-scenes','v-apps','v-type'],result=document.getElementById('result'),frames=document.getElementById('frames');
+const pause=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+const report=[];
+function measure(d,id){let p=d.querySelector('.view.on'),rect=p.getBoundingClientRect();let outside=[...p.querySelectorAll('button,a,input,select')].filter(e=>e.getClientRects().length&&!(e.closest('[hidden]'))).filter(e=>{let b=e.getBoundingClientRect();return b.bottom>rect.bottom+2||b.top<rect.top-2||b.right>rect.right+2||b.left<rect.left-2}).map(e=>e.id||e.getAttribute('aria-label')||e.textContent.trim().slice(0,40));return {id,height:p.clientHeight,scroll:p.scrollHeight,outside,pass:p.scrollHeight<=p.clientHeight+2&&!outside.length}}
+async function test(){
+if(localStorage.getItem('tvip')||localStorage.getItem('hue')){result.textContent='Abgebrochen: Auf diesem Browser sind echte Geräte konfiguriert. Nur in einem ungekoppelten Browser ausführen.';return;}
+for(const [w,h] of sizes){
+ let f=document.createElement('iframe');f.width=w;f.height=h;f.title=w+' × '+h;let ready=new Promise(r=>f.onload=r);f.src='./index.html';frames.appendChild(f);await ready;let d=f.contentDocument;
+ for(let v of views){d.querySelector('nav [data-tab="'+v+'"]').click();await pause();report.push({w,h,...measure(d,v)});}
+ for(let k of ['ip','theme7','phone-settings','shortcut-settings','hue-lab','txt']){d.querySelector('#v-type .settings-list [data-focus="'+k+'"]').click();await pause();report.push({w,h,...measure(d,'settings/'+k)});if(k==='shortcut-settings'){d.querySelector('#shortcut-settings [data-focus="audio-shortcuts"]').click();await pause();report.push({w,h,...measure(d,'settings/audio-shortcuts')});}d.querySelector('#v-type .detail7:not([hidden]) [data-back7]').click();}
+ d.querySelector('nav [data-tab="v-apps"]').click();d.querySelector('[data-installed7]').click();await pause();report.push({w,h,...measure(d,'apps/installed')});d.querySelector('nav [data-tab="v-main"]').click();
+ result.textContent=report.map(a=>(a.pass?'OK ':'FEHLER ')+a.w+'×'+a.h+' '+a.id+' '+a.scroll+'/'+a.height+(a.outside.length?' '+a.outside.join(', '):'')).join('\n');
+}
+let errors=report.filter(a=>!a.pass);result.textContent='Ergebnis: '+(report.length-errors.length)+'/'+report.length+' ohne Überlauf.\n\n'+result.textContent;result.className=errors.length?'fail':'pass';
+}
+test().catch(e=>{result.className='fail';result.textContent=String(e)});
+</script></body></html>

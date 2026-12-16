@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>NexVision Remote 2.0 Beta</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NexVision Beta">
+<meta name="theme-color" content="#08090b">
+<link rel="apple-touch-icon" href="../icon.png">
+
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:#07081a;color:#fff;font-family:-apple-system,"SF Pro Rounded",system-ui,sans-serif;overflow:hidden;touch-action:manipulation}
+.blob{position:fixed;border-radius:50%;filter:blur(60px);opacity:.7;animation:drift 14s ease-in-out infinite alternate;pointer-events:none}
+@keyframes drift{to{transform:translate(40px,30px) scale(1.15)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 24px rgba(160,110,255,.55),inset 0 2px 0 rgba(255,255,255,.4)}50%{box-shadow:0 0 44px rgba(255,92,200,.75),inset 0 2px 0 rgba(255,255,255,.4)}}
+@keyframes blink{50%{opacity:.35}}
+#app{position:relative;height:100%;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 8px)}
+.view{flex:1;display:none;flex-direction:column;gap:9px;min-height:0;overflow-y:auto;padding-bottom:6px}
+@media(max-height:760px){.view{gap:8px}.g5 button{height:42px}.rock{height:54px}.cols button{height:26px}.tabs{height:54px}.seg{height:30px}}
+.view.on{display:flex}
+.glass{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+button{font:inherit;color:#fff;border:none;cursor:pointer;transition:transform .08s,filter .08s}
+button:active,button.pr{transform:scale(.92);filter:brightness(1.4)}
+.top{display:flex;align-items:center;justify-content:space-between}
+.pill{height:36px;border-radius:18px;padding:0 14px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.dot{width:9px;height:9px;border-radius:50%;background:#ffc23d;box-shadow:0 0 10px #ffc23d}
+.dot.ok{background:#3ddc84;box-shadow:0 0 10px #3ddc84}.dot.bad{background:#ff4d6d;box-shadow:0 0 10px #ff4d6d}
+.pow{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,120,150,.6);background:rgba(255,77,109,.18);color:#ff8ba0;display:flex;align-items:center;justify-content:center;box-shadow:0 0 22px rgba(255,77,109,.45)}
+#last{height:18px;text-align:center;font-size:12px;font-weight:700;letter-spacing:1px;color:#ffd37a}
+.ringwrap{align-self:center;flex:none;width:220px;height:220px;position:relative;margin-top:4px}
+.ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#00d4ff,#8f7bff,#ff5cc8,#ffb347,#00d4ff);animation:spin 6s linear infinite}
+.halo{position:absolute;inset:-14px;border-radius:50%;background:conic-gradient(from 180deg,rgba(0,212,255,.35),rgba(255,92,200,.35),rgba(0,212,255,.35));filter:blur(22px)}
+.pad{position:absolute;inset:3px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#23244a,#0d0e22 70%);overflow:hidden}
+.dir{position:absolute;background:transparent;display:flex;align-items:center;justify-content:center}
+.dir svg{width:30px;height:30px}
+.u{left:30%;top:0;width:40%;height:28%}.d{left:30%;bottom:0;width:40%;height:28%}.l{left:0;top:30%;width:28%;height:40%}.r{right:0;top:30%;width:28%;height:40%}
+.okb{position:absolute;left:29%;top:29%;width:42%;height:42%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c9b8ff,#8f7bff 40%,#c13cff 75%,#ff5cc8);font-size:26px;font-weight:800;animation:pulse 2.4s ease-in-out infinite}
+#touch{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#c9cdf2;font-size:13px;font-weight:600;background:radial-gradient(circle,rgba(143,123,255,.25),transparent 65%)}
+.touchmode #touch{display:flex}.touchmode .dir,.touchmode .okb{display:none}
+.seg{align-self:center;width:200px;height:34px;border-radius:17px;display:flex;padding:3px}
+.seg button{flex:1;border-radius:14px;font-size:12px;font-weight:700;background:transparent;color:#c9cdf2}
+.seg button.on{background:linear-gradient(135deg,#6c7bff,#c13cff);color:#fff}
+.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.k123{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.k123 span{font-size:15px;font-weight:700;letter-spacing:1px}.k123 i{display:flex;gap:3px}.k123 b{width:5px;height:5px;border-radius:3px}
+.g5 button{height:46px;border-radius:15px;display:flex;align-items:center;justify-content:center}
+.g5 svg{width:20px;height:20px}
+.white{background:#fff!important;color:#120f2e!important;box-shadow:0 0 20px rgba(255,255,255,.35)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rock{height:62px;border-radius:20px;display:flex;align-items:center;padding:0 4px}
+.rock button{width:46px;height:52px;background:transparent;font-size:24px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.rock div{flex:1;text-align:center;font-size:10px;font-weight:800;letter-spacing:2px;color:#c9cdf2}
+.cols{display:flex;gap:8px}
+.cols button{flex:1;height:30px;border-radius:10px}
+.tabs{margin-top:auto;height:60px;border-radius:22px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));flex:none}
+.tabs button{background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;white-space:nowrap;font-weight:600;color:#c9cdf2}
+.tabs button.on{color:#fff;font-weight:800}
+.tabs svg{width:20px;height:20px}
+h2{margin:6px 0 0;font-size:30px;font-weight:800;letter-spacing:-.5px}
+.lab{font-size:11px;font-weight:800;letter-spacing:2px;color:#c9cdf2;margin-top:4px}
+.p{margin:0;font-size:14px;line-height:1.45;color:#c9cdf2}
+input{font:inherit;color:#fff;-webkit-user-select:text;user-select:text}
+.in{flex:1;min-width:0;height:56px;border-radius:20px;border:none;background:rgba(255,255,255,.08);font-size:18px;padding:0 16px;box-shadow:0 0 0 2px #8f7bff,0 0 22px rgba(143,123,255,.45);outline:none}
+.row{display:flex;gap:10px}
+.go{width:76px;height:56px;border-radius:20px;background:radial-gradient(circle at 35% 30%,#c9b8ff,#8f7bff 40%,#c13cff 75%,#ff5cc8);font-weight:800}
+.apps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.apps button{height:72px;border-radius:22px;text-align:left;padding:0 16px;font-size:17px;font-weight:800;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.apps small{font-size:12px;font-weight:500;opacity:.85}
+.apps.quick button{height:50px;flex-direction:row;align-items:center;justify-content:center;font-size:16px;border-radius:18px;padding:0 10px}.apps.quick small{display:none}
+#v-main{overflow:hidden;gap:8px}
+#v-main #last{height:14px;margin:-4px 0 -6px}
+#v-main .rock{height:54px}
+#v-main .g5 button{height:44px}
+#v-main .cols button{height:24px}
+#v-main .seg{height:30px}
+@media(max-height:700px){#v-main .g5 button{height:38px}#v-main .rock{height:46px}#v-main .apps.quick button{height:42px}#v-main{gap:6px}}
+#all-apps .aid{display:block;font-style:normal;font-size:9.5px;font-weight:500;opacity:.55;margin-top:3px;overflow:hidden;text-overflow:ellipsis;letter-spacing:0}#all-apps button{height:56px;border-radius:18px;font-size:14px;font-weight:700;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.13);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set{height:48px;border-radius:16px;font-size:14px;font-weight:600;color:#c9cdf2}
+.gox{flex-direction:column;gap:2px}.gox em{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.3px;opacity:.85}
+.ime{position:fixed;left:0;right:0;bottom:0;z-index:50;padding:18px 16px calc(18px + env(safe-area-inset-bottom));background:rgba(22,20,40,.97);border-radius:26px 26px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.5);border-top:1px solid rgba(255,255,255,.12);transform:translateY(110%);transition:transform .25s ease}
+.ime.on{transform:none}
+.ime .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-weight:800;font-size:17px}
+.ime .x{width:40px;height:40px;border-radius:20px;border:none;background:rgba(255,255,255,.1);color:#fff;font-size:18px}
+.ime .row{display:flex;gap:10px}
+.ime .hint{font-size:12px;opacity:.6;margin-top:10px}
+
+/* NexVision: Läuft gerade */
+.nvcard{display:flex;gap:14px;align-items:center;padding:14px;border-radius:22px}
+.nvcard img{width:78px;height:112px;border-radius:12px;object-fit:cover;background:rgba(255,255,255,.08);flex:none}
+.nvcard .t{font-size:19px;font-weight:800;line-height:1.2}
+.nvcard .s{font-size:13px;color:#c9cdf2;margin-top:4px;line-height:1.35}
+.nvseek{width:100%;accent-color:#a78bff;height:28px}
+.nvtimes{display:flex;justify-content:space-between;font-size:12px;color:#c9cdf2;margin-top:-4px}
+.nvbtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.nvbtns button{height:52px;border-radius:16px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.13);font-size:17px;font-weight:800}
+.nvchips{display:flex;flex-wrap:wrap;gap:7px}
+.nvchips button{height:34px;padding:0 12px;border-radius:17px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);font-size:13px;font-weight:700}
+.nvchips button.on{background:#fff;color:#111}
+.nvres{display:flex;flex-direction:column;gap:7px}
+.nvres button{display:flex;align-items:center;gap:11px;padding:8px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);text-align:left}
+.nvres img{width:40px;height:58px;border-radius:7px;object-fit:cover;background:rgba(255,255,255,.08);flex:none}
+.nvres b{display:block;font-size:15px}.nvres small{display:block;font-size:12px;color:#c9cdf2;margin-top:2px}
+.nvres .rw{display:flex;gap:6px;align-items:stretch}.nvres .rw>button:first-child{flex:1;min-width:0}
+.nvres .wlb{flex:none;width:46px;justify-content:center;font-size:20px;padding:0}.nvres .wlb.on{background:rgba(255,212,0,.25);border-color:rgba(255,212,0,.6)}
+.advq{display:flex;gap:6px;flex:none}.advq input{flex:1;min-width:0;height:44px;border-radius:14px;padding:0 12px;font-size:15px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#fff}
+.advq button{height:44px;padding:0 14px;border-radius:14px;font-size:15px;font-weight:800;background:linear-gradient(90deg,#00e5ff,#8f7bff);color:#05061a}
+#nv-msheet .mcard{flex:1;min-height:0;position:relative;border-radius:22px;overflow:hidden;background:#15182e;touch-action:pan-y;transition:transform .25s ease,opacity .25s ease}
+#nv-msheet .mcard img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}
+#nv-msheet .mcard .mi{position:absolute;left:0;right:0;bottom:0;padding:60px 14px 12px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.92) 45%)}
+#nv-msheet .mcard b{display:block;font-size:20px}#nv-msheet .mcard small{display:block;font-size:12px;color:#d6dbff;margin-top:4px}
+#nv-msheet .mcard p{font-size:12.5px;line-height:1.35;color:#e9ecff;margin-top:6px;max-height:52px;overflow:hidden}
+#nv-msheet .mcard .stamp{position:absolute;top:18px;padding:6px 14px;border:3px solid;border-radius:12px;font-size:24px;font-weight:900;opacity:0}
+#nv-msheet .mcard .st-y{left:16px;color:#3ddc84;transform:rotate(-12deg)}#nv-msheet .mcard .st-n{right:16px;color:#ff4d6d;transform:rotate(12deg)}
+#nv-msheet .mbtn{display:flex;gap:10px;flex:none}#nv-msheet .mbtn button{flex:1;height:56px;border-radius:18px;font-size:26px}
+#nv-msheet .mbar{display:flex;gap:6px;overflow-x:auto;flex:none;min-height:0}#nv-msheet .mbar img{width:38px;height:56px;border-radius:7px;object-fit:cover;flex:none}
+#nv-msheet .mhit{position:absolute;inset:0;z-index:3;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(20,6,30,.94);border-radius:20px;text-align:center;padding:16px}
+#nv-msheet .mhit.on{display:flex}#nv-msheet .mhit img{width:150px;height:222px;border-radius:14px;object-fit:cover;box-shadow:0 0 0 3px #fff,0 0 40px rgba(255,46,154,.8)}
+.epgsc{flex-wrap:nowrap!important;overflow-x:auto;flex:none;padding-bottom:2px}.epgsc button{flex:none}
+.epgl{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.er{display:flex;gap:10px;align-items:flex-start;padding:9px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
+.er img{width:44px;height:44px;border-radius:10px;object-fit:contain;background:rgba(255,255,255,.9);flex:none}
+.er .ec{flex:1;min-width:0}.er .en{font-size:11px;color:#9aa3d8;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.er .et{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}.er .et i{font-style:normal;color:#9aa3d8;font-weight:700;margin-right:5px}
+.er .eb{height:3px;border-radius:2px;background:rgba(255,255,255,.12);margin:5px 0 3px}.er .eb b{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#00e5ff,#8f7bff)}
+.er .ex{font-size:12px;color:#c9cdf2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.er .er8{display:inline-block;font-size:11px;font-weight:900;color:#1a1200;background:#ffc93d;border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:1px}
+.er.open .ex{white-space:normal}.er .eall{display:none;margin-top:8px;font-size:12.5px;line-height:1.45;color:#dfe3ff}.er.open .eall{display:block}
+.er .eall div{padding:3px 0;border-top:1px solid rgba(255,255,255,.07)}.er .eall b{color:#9aa3d8;margin-right:6px}
+.er .ego{margin-top:8px;height:38px;padding:0 16px;border-radius:12px;font-weight:900;background:linear-gradient(90deg,#00e5ff,#8f7bff);color:#05061a;display:none}.er.open .ego{display:inline-block}
+.epgpg{display:flex;align-items:center;justify-content:center;gap:14px;flex:none;font-size:13px;color:#c9cdf2}.epgpg button{width:52px;height:36px;border-radius:12px;font-size:20px}
+.nvoff{padding:18px;border-radius:20px;font-size:14px;color:#c9cdf2;line-height:1.45}
+
+/* ruhiger Hintergrund, beschriftete Farbtasten, Läuft-Leiste */
+.blob{animation:none;opacity:.42}
+.cols button .cl{font-size:10px;font-weight:800;letter-spacing:.3px;color:rgba(0,0,0,.62);opacity:0;transition:opacity .3s}
+body.nvlive .cols button .cl{opacity:1}
+.pill.np{max-width:72%;cursor:pointer}.pill.np #stat{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hueb.on{background:linear-gradient(135deg,rgba(255,170,60,.45),rgba(255,80,160,.45));border-color:rgba(255,200,120,.7);box-shadow:0 0 18px rgba(255,150,80,.45)}
+.pow.arm{background:rgba(255,77,109,.55)}
+
+/* Läuft: fest, ohne Scrollen */
+#v-nv{overflow:hidden;position:relative}
+#v-nv>*{min-width:0}
+.nvhead{display:flex;align-items:center;justify-content:space-between;flex:none}
+.nvhead h2{margin:4px 0 0}
+.nvsbtn{height:38px;padding:0 14px;border-radius:19px;display:flex;align-items:center;gap:7px;font-size:14px;font-weight:700}.nvsbtn svg{width:17px;height:17px}
+.nvcard{align-items:flex-start;flex:none}
+.nvcard img{width:88px;height:128px}
+.nvcard .d{font-size:12.5px;line-height:1.4;color:#c9cdf2;margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.nvcard .d.open{-webkit-line-clamp:12}
+#nv-seekbox{flex:none;padding:0 2px}
+.nvseek{display:block;width:100%;margin:0}
+.nvbtns{flex:none}.nvbtns button{height:58px;font-size:18px}
+.nvvol{flex:none;display:grid;grid-template-columns:52px 1fr auto 1fr;align-items:center;gap:8px;height:58px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);padding:0 6px}
+.nvvol button{height:48px;border-radius:12px;background:rgba(255,255,255,.08);font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center}.nvvol svg{width:19px;height:19px}
+.nvvol span{font-size:10px;font-weight:800;letter-spacing:2px;color:#c9cdf2}
+.nvchips{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;flex:none;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.nvchips::-webkit-scrollbar{display:none}
+.nvchips button{flex:none}
+.nvsheet{position:absolute;inset:0;background:rgba(10,10,26,.97);border-radius:20px;padding:10px 2px;display:none;flex-direction:column;gap:10px;z-index:5}
+.nvsheet.on{display:flex}
+.nvsheet .nvres{overflow-y:auto;flex:1;min-height:0}
+
+.nvcard{flex-direction:column;align-items:stretch;gap:10px}
+.nvtop{display:flex;gap:14px;align-items:center}
+.nvcard img{width:74px;height:108px}
+.nvcard .d{width:100%;margin-top:0;font-size:14px;line-height:1.45;-webkit-line-clamp:3;color:#d6d9f5}
+.nvcard .d:after{content:""}
+.nvcard .d.more{cursor:pointer}
+#nv-end{color:#ffd37a;font-weight:700}
+.nvnx{display:block;color:#c9cdf2;font-weight:600;font-size:13px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nvr{display:inline-block;color:#1a1200;background:linear-gradient(90deg,#ffd34d,#ffb300);border-radius:8px;padding:1px 8px;margin-right:6px;font-weight:900}
+.nvf{display:inline-block;border-radius:8px;padding:1px 7px;margin-right:6px;font-weight:900;color:#fff;background:#666}.nvf.f0{background:#9aa0a6}.nvf.f6{background:#f2c200;color:#222}.nvf.f12{background:#2fa84f}.nvf.f16{background:#2d6fd6}.nvf.f18{background:#d93025}
+/* Beta: respect reduced motion */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Studio: restrained OLED design */
+:root{--accent:#a9c7ff;--surface:#181a1e;--edge:#30333a}
+html,body{background:#08090b;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+.blob,.halo{display:none!important}
+.glass{background:var(--surface);border:1px solid var(--edge);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+.ring{background:linear-gradient(145deg,#626773,#24272e);animation:none}
+.pad{inset:2px;background:linear-gradient(145deg,#22252a,#101115)}
+.okb{background:linear-gradient(145deg,#414751,#272a30);border:1px solid #656c78;box-shadow:0 4px 12px #0006;animation:none;font-weight:600;letter-spacing:1px}
+.dir{color:#e8eaf0}.dir svg{width:24px;height:24px}
+.pow{background:#21191c;border:1px solid #59343d;box-shadow:none;color:#ff8595}
+.dot{box-shadow:none!important;flex:none}
+.pill{font-weight:500;cursor:pointer;min-width:0}
+#stat{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg{background:#101216;border-color:#292c32}.seg button{color:#a7abb5}.seg button.on{background:#363b44;color:#fff}
+.g5 button{border-radius:12px}.white{background:#e5e8ed!important;color:#14171c!important;box-shadow:none!important}
+.rock{border-radius:15px}.rock div,.lab,.p,.tabs button{color:#a8aeb9}
+#v-main .apps.quick button{background:#20242b!important;border:1px solid #383e48!important;box-shadow:none!important;color:#e8edf7!important;border-radius:13px;font-weight:650}
+#v-main .apps.quick button:first-child{background:#b8caff!important;color:#101827!important;border-color:#b8caff!important}
+.cols button{box-shadow:none!important;border-radius:7px;opacity:.86}
+.tabs{background:#111317;border:1px solid #292c32;border-radius:18px;padding:4px;gap:2px}
+.tabs button{border-radius:12px;font-size:10px}.tabs button.on{background:#282e39;color:#d4e2ff}
+.go,.advq button,.er .ego{background:#b8caff;color:#111827;box-shadow:none}
+.in{box-shadow:none;border:1px solid #414650;background:#171a20}.in:focus{border-color:var(--accent)}
+.ime,.nvsheet{background:#15171c}.nvseek{accent-color:var(--accent)}
+#touch{background:#191c22}.nvhead h2,h2{font-weight:650}
+#remote-settings{height:36px;padding:0 11px;border-radius:12px;font-size:17px;flex:none}
+.top{gap:8px}.top .pill{flex:1}
+#last{color:var(--accent)}
+</style>
+<link rel="manifest" href="manifest.json">
+</head>
+<body>
+<div class="blob" style="width:300px;height:300px;left:-110px;top:-80px;background:#5b3bff"></div>
+<div class="blob" style="width:260px;height:260px;right:-120px;top:45%;background:#ff3d9a;animation-delay:-5s"></div>
+<div class="blob" style="width:280px;height:280px;left:-60px;bottom:-120px;background:#00c2d1;opacity:.45;animation-delay:-9s"></div>
+<div id="app">
+
+<section class="view on" id="v-main">
+  <div class="top">
+    <div class="pill glass"><span class="dot" id="dot"></span><span id="stat">Verbinde …</span></div>
+    <button class="glass" id="remote-settings" aria-label="Remote-Einstellungen">⚙</button><button class="pow" id="pow" aria-label="Ein / Aus"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg></button>
+  </div>
+  <a id="certa" class="glass" target="_blank" style="display:none;text-decoration:none;color:#fff;border-radius:16px;padding:10px 14px;font-size:13px;line-height:1.35;gap:10px;align-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffd37a" stroke-width="2.2" style="flex:none"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><b>Fernseher aus?</b> Oben rechts auf Ein/Aus tippen. Sonst hier tippen, die Warnung mit <b>„Details → Website besuchen“</b> bestätigen und zurückkommen.</span></a>
+  <div id="last"></div>
+  <div class="ringwrap" id="rw">
+    <div class="halo"></div><div class="ring"></div>
+    <div class="pad">
+      <button class="dir u" data-k="KEY_UP" data-rep aria-label="Hoch"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>
+      <button class="dir d" data-k="KEY_DOWN" data-rep aria-label="Runter"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="dir l" data-k="KEY_LEFT" data-rep aria-label="Links"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="dir r" data-k="KEY_RIGHT" data-rep aria-label="Rechts"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="okb" id="okb">OK</button>
+      <div id="touch"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6M12 16v6M2 12h6M16 12h6M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>Wischen · Tippen = OK · Halten = Menü</div>
+    </div>
+  </div>
+  <div class="seg glass"><button class="on" id="m-keys">Tasten</button><button id="m-touch">Touchpad</button></div>
+  <div class="g5">
+    <button class="glass" data-k="KEY_RETURN" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button class="glass" id="homeb" aria-label="Home – NexVision (lang drücken: Samsung-Menü)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
+    <button class="white" id="pp" aria-label="Abspielen / Pause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5v14l8-7z"/><rect x="15" y="5" width="2.6" height="14" rx="1"/><rect x="19" y="5" width="2.6" height="14" rx="1"/></svg></button>
+    <button class="glass gox" data-k="KEY_INFO" aria-label="Info / Beschreibung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor"/></svg><em>Info</em></button>
+    <button class="glass gox" id="hueb" aria-label="Hue Sync ein / aus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><em id="huel">Hue Sync</em></button>
+  </div>
+  <div class="g5">
+    <button class="glass" data-k="KEY_REWIND" data-rep aria-label="Zurückspulen"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6v12l-8-6zM21 6v12l-8-6z"/></svg></button>
+    <button class="glass" data-k="KEY_MUTE" aria-label="Stumm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg></button>
+    <button class="glass" data-k="KEY_FF" data-rep aria-label="Vorspulen"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6v12l8-6zM13 6v12l8-6z"/></svg></button>
+    <button class="glass k123" data-k="KEY_MORE" aria-label="123 – Zahlen, Farbtasten &amp; Schnelleinstellungen"><span>123</span><i><b style="background:#ff4d6d"></b><b style="background:#3ddc84"></b><b style="background:#ffc23d"></b><b style="background:#3da5ff"></b></i></button>
+    <button class="glass" data-k="KEY_MENU" aria-label="TV-Menü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+  <div class="g2">
+    <div class="rock glass"><button data-k="KEY_VOLDOWN" data-rep aria-label="Leiser">−</button><div>LAUT</div><button data-k="KEY_VOLUP" data-rep aria-label="Lauter">+</button></div>
+    <div class="rock glass"><button data-k="KEY_CHDOWN" aria-label="Sender runter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button><div>SENDER</div><button data-k="KEY_CHUP" aria-label="Sender hoch"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 15l6-6 6 6"/></svg></button></div>
+  </div>
+  <div class="apps quick">
+    <button data-app="mcHvbTHWk0.IPTVPlayer,mcHvbTHWkO.IPTVPlayer,IpTvPlay01.IPTVPlayer" style="background:linear-gradient(135deg,#2a2a33,#4a4a58);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 8px 22px rgba(0,0,0,.35)">NexVision<small>Fernsehen, Filme, Serien</small></button>
+    <button data-app="RLG7q8qF4a.dummy,RLG7q8qF4a" style="background:linear-gradient(135deg,#1fd1c1,#6c7bff)">Dummy<small>YouTube-Alternative</small></button>
+  </div>
+  <div class="cols">
+    <button data-k="KEY_RED" style="background:#ff4d6d;box-shadow:0 0 14px rgba(255,77,109,.5)" aria-label="Rot"><span class="cl">Favorit</span></button>
+    <button data-k="KEY_GREEN" style="background:#3ddc84;box-shadow:0 0 14px rgba(61,220,132,.45)" aria-label="Grün"><span class="cl">Sortieren</span></button>
+    <button data-k="KEY_YELLOW" style="background:#ffc23d;box-shadow:0 0 14px rgba(255,194,61,.45)" aria-label="Gelb"><span class="cl">Menü</span></button>
+    <button data-k="KEY_CYAN" style="background:#3da5ff;box-shadow:0 0 14px rgba(61,165,255,.5)" aria-label="Blau"><span class="cl">Einstellungen</span></button>
+  </div>
+</section>
+
+<section class="view" id="v-type">
+  <h2>Tippen &amp; Suche</h2>
+  <p class="p">Erst am Fernseher ein Suchfeld öffnen (die Bildschirmtastatur erscheint), dann hier schreiben oder diktieren und „Senden“ tippen.</p>
+  <div class="lab">TEXT SENDEN</div>
+  <div class="row"><input class="in" id="txt" type="text" placeholder="z. B. Tatort" autocomplete="off"><button class="go" id="send">Senden</button></div>
+  <div class="row"><button class="glass set" style="flex:1" data-k="KEY_ENTER">Bestätigen</button><button class="glass set" style="flex:1" id="clr">Feld leeren</button></div>
+  <div class="lab" id="hue-lab">HUE SYNC</div>
+  <div class="row"><input class="in" id="hue-ip" type="text" inputmode="decimal" placeholder="IP der Hue Bridge" style="box-shadow:none;border:1px solid rgba(255,255,255,.16);font-size:16px"><button class="glass go" id="hue-find" style="background:rgba(255,255,255,.1)">Suchen</button></div>
+  <div class="row"><a class="glass set" id="hue-cert" target="_blank" style="flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none;color:#fff;font-size:13px;font-weight:700;border-radius:16px;height:44px">1. Zertifikat bestätigen</a><button class="glass set" style="flex:1" id="hue-pair">2. Koppeln</button></div>
+  <div class="row"><input class="in" id="hue-app" type="text" placeholder="App-ID der Hue Sync App" autocapitalize="off" autocorrect="off" style="box-shadow:none;border:1px solid rgba(255,255,255,.16);font-size:16px"><button class="glass go" id="hue-save" style="background:rgba(255,255,255,.1)">OK</button></div>
+  <p class="p" style="font-size:12px" id="hue-st">Der Hue-Knopf schaltet Hue Sync aus (über die Bridge) und wieder ein (startet die Hue Sync App am Fernseher).</p>
+  <div class="lab">EINSTELLUNGEN</div>
+  <div class="row"><input class="in" id="ip" type="text" inputmode="decimal" placeholder="IP-Adresse des Fernsehers" style="box-shadow:none;border:1px solid rgba(255,255,255,.16);font-size:16px"><button class="glass go" id="saveip" style="background:rgba(255,255,255,.1)">Speichern</button></div>
+  <p class="p" style="font-size:12px;opacity:.6">NexVision Remote 2.0 · Studio Beta 3</p>
+  <p class="p" style="font-size:12px">IP-Adresse des Fernsehers. Beim ersten Verbinden fragt der Fernseher einmal „Zulassen?“.</p>
+</section>
+
+<section class="view" id="v-apps">
+  <h2>Apps</h2>
+  <div class="lab">NEXVISION HOME</div>
+  <div class="apps"><button data-go="photos" style="background:linear-gradient(135deg,#f6a23d,#f45c7a)">Fotos<small>Diashow auf dem Fernseher</small></button><button data-go="cal" style="background:linear-gradient(135deg,#3d8bff,#7a5cff)">Kalender<small>Termine &amp; Geburtstage</small></button></div>
+  <div class="lab">MEINE APPS</div>
+  <div class="apps">
+    <button data-app="mcHvbTHWk0.IPTVPlayer,mcHvbTHWkO.IPTVPlayer,IpTvPlay01.IPTVPlayer" style="background:linear-gradient(135deg,#5b3bff,#b45cff)">NexVision<small>Fernsehen, Filme, Serien</small></button>
+    <button style="background:linear-gradient(135deg,#00a8c6,#3da5ff)" data-go="">Galerie<small>Diashow, Kalender &amp; Hintergründe</small></button>
+    <button data-app="LlvmTube01.LLVMTube" style="background:linear-gradient(135deg,#ff3d6e,#ff8a3d)">LLVM Tube<small>Musik &amp; Videos</small></button>
+    <button data-app="111299001912,9Ur5IzDKqV.TizenYouTube,com.samsung.tv.cobalt-yt" style="background:linear-gradient(135deg,#c4302b,#ff5c5c)">YouTube<small>Original-App</small></button>
+    <button data-app="RLG7q8qF4a.dummy,RLG7q8qF4a" style="background:linear-gradient(135deg,#1fd1c1,#6c7bff)">Dummy<small>YouTube-Alternative</small></button>
+  </div>
+  <div class="lab" id="all-lab" style="display:none">ALLE APPS AUF DEM FERNSEHER</div>
+  <div class="apps" id="all-apps"></div>
+</section>
+
+<section class="view" id="v-epg" style="overflow:hidden">
+  <div class="nvhead"><h2>TV-Programm</h2><button class="glass nvsbtn" id="epg-reload" aria-label="Neu laden">⟳</button></div>
+  <div class="nvchips epgsc" id="epg-cats"></div>
+  <div class="nvchips epgsc" id="epg-when"></div>
+  <div class="epgl" id="epg-list"><div class="p">Lade Programm …</div></div>
+  <div class="epgpg"><button class="glass" id="epg-prev">‹</button><span id="epg-pinfo"></span><button class="glass" id="epg-next">›</button></div>
+</section>
+<section class="view" id="v-nv">
+  <div class="nvhead"><h2>Läuft <small style="font-size:11px;opacity:.45;font-weight:600">v6.22</small></h2><div style="display:flex;gap:8px"><button class="glass nvsbtn" id="nv-gopen" aria-label="NexVision-Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button><button class="glass nvsbtn" id="nv-aopen" aria-label="Filmberater" style="background:linear-gradient(90deg,rgba(0,229,255,.28),rgba(143,123,255,.28))">✦ Für dich</button><button class="glass nvsbtn" id="nv-sopen" aria-label="In NexVision suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div></div>
+  <div id="nv-off" class="nvoff glass">NexVision ist gerade nicht geöffnet oder spielt nichts ab.</div>
+  <div id="nv-on" style="display:none;flex-direction:column;gap:9px;min-height:0;flex:1">
+    <div class="nvcard glass"><div class="nvtop"><img id="nv-img" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility='visible'"><div style="min-width:0;flex:1"><div class="t" id="nv-title"></div><div class="s" id="nv-sub"></div><div class="s" id="nv-end"></div></div></div><div class="d" id="nv-desc"></div></div>
+    <div id="nv-seekbox"><input type="range" class="nvseek" id="nv-seek" min="0" max="100" step="1" value="0"><div class="nvtimes"><span id="nv-t1"></span><span id="nv-t2"></span></div></div>
+    <div class="nvbtns"><button data-nv="skip:-10" id="nv-b1">−10 s</button><button data-nv="pause" id="nv-pp">⏯</button><button data-nv="skip:30" id="nv-b2">+30 s</button><button data-nv="next" id="nv-next">Nächste ›</button></div>
+    <div class="nvvol"><button data-k="KEY_MUTE" aria-label="Stumm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg></button><button data-k="KEY_VOLDOWN" data-rep>−</button><span>LAUTSTÄRKE</span><button data-k="KEY_VOLUP" data-rep>+</button></div>
+    <div class="lab">TON</div><div class="nvchips" id="nv-audio"></div>
+    <div class="lab">UNTERTITEL</div><div class="nvchips" id="nv-subs"></div>
+    <div class="lab">EXTRAS</div><div class="nvchips" id="nv-extra"><button id="nv-fav">☆ Merken</button><button id="nv-sleep">⏾ Schlaf-Timer: Aus</button><button id="nv-asp">▭ Bild: Original</button></div>
+  </div>
+  <div class="nvsheet" id="nv-dsheet"><div class="nvhead"><h2 style="font-size:22px" id="nv-dtitle"></h2><button class="go" id="nv-dclose" style="background:rgba(255,255,255,.12);height:40px;width:52px">✕</button></div><div class="p" id="nv-dfull" style="font-size:16px;line-height:1.55;color:#e6e8ff;overflow-y:auto;flex:1;min-height:0;padding:4px 6px"></div></div>
+  <div class="nvsheet" id="nv-gsheet">
+    <div class="nvhead"><h2 style="font-size:24px">Optionen</h2><button class="go" id="nv-gclose" style="background:rgba(255,255,255,.12);height:40px;width:52px">✕</button></div>
+    <div id="nv-sets" style="display:flex;flex-direction:column;gap:6px;overflow-y:auto;min-height:0;flex:1"></div>
+    <div class="lab" style="flex:none;margin-top:4px">WARTUNG</div>
+    <button class="glass" id="nv-refresh" style="height:56px;border-radius:18px;font-size:17px;font-weight:800;flex:none">⟳ Inhalte aktualisieren</button>
+    <div class="p" style="font-size:12px;margin-top:-4px;flex:none">Lädt Sender, Filme und Serien neu vom Anbieter.</div>
+    <button class="glass" id="nv-cache" style="height:48px;border-radius:16px;font-size:15px;font-weight:700;flex:none">🗑 Zwischenspeicher leeren</button>
+    <div class="p" style="font-size:12px;margin-top:-4px;flex:none">Hilft, wenn Listen oder Bilder falsch angezeigt werden. Eine laufende Wiedergabe wird dabei beendet.</div>
+
+  </div>
+  <div class="nvsheet" id="nv-asheet">
+    <div class="nvhead"><h2 style="font-size:22px">✦ Was schauen wir heute?</h2><button class="go" id="nv-aclose" style="background:rgba(255,255,255,.12);height:40px;width:52px">✕</button></div>
+    <div class="advq"><input id="nv-aq" type="search" enterkeyhint="go" placeholder="z. B. lustiger Film mit Hunden, kurz" autocomplete="off"><button id="nv-aqgo">Los</button></div>
+    <div id="nv-afil" style="display:flex;flex-direction:column;gap:4px;overflow-y:auto;min-height:0;flex:1"></div>
+    <div style="display:flex;gap:8px;flex:none"><button class="glass" id="nv-ago" style="flex:2;height:54px;border-radius:18px;font-size:17px;font-weight:900;background:linear-gradient(90deg,#00e5ff,#8f7bff);color:#05061a">✦ Vorschläge zeigen</button><button class="glass" id="nv-arnd" style="flex:1;height:54px;border-radius:18px;font-size:16px;font-weight:800">🎲</button><button class="glass" id="nv-mopen" style="flex:1.3;height:54px;border-radius:18px;font-size:15px;font-weight:800;background:linear-gradient(90deg,rgba(255,46,154,.4),rgba(124,77,255,.4))">💘 Match</button></div>
+  </div>
+  <div class="nvsheet" id="nv-rsheet">
+    <div class="nvhead"><h2 style="font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0" id="nv-rtitle">✦ Unsere Vorschläge</h2><button class="go" id="nv-rback" style="background:rgba(255,255,255,.12);height:40px;padding:0 14px;white-space:nowrap;flex:none">‹ Filter</button></div>
+    <div class="nvres" id="nv-ares"></div>
+  </div>
+  <div class="nvsheet" id="nv-msheet">
+    <div class="nvhead"><h2 style="font-size:22px">💘 Film-Match</h2><button class="go" id="nv-mclose" style="background:rgba(255,255,255,.12);height:40px;width:52px">✕</button></div>
+    <div id="nv-mstart" style="display:flex;flex-direction:column;gap:10px;flex:1;min-height:0">
+      <div class="p" style="font-size:14px;line-height:1.45">Ihr öffnet beide <b>Film-Match</b> auf eurem Handy und wischt durch dieselben Vorschläge: 👍 oder 👎. Wenn ihr beide denselben Film mögt, zeigt der Fernseher euer <b>Match</b>.</div>
+      <input class="in" id="nv-mname" type="text" placeholder="Dein Name (z. B. Mama)" autocomplete="off" style="height:46px">
+      <button class="glass" id="nv-mnew" style="height:54px;border-radius:18px;font-size:16px;font-weight:900;background:linear-gradient(90deg,#ff2e9a,#7c4dff)">Neue Runde mit euren Filtern</button>
+      <button class="glass" id="nv-mjoin" style="height:54px;border-radius:18px;font-size:16px;font-weight:800">Laufender Runde beitreten</button>
+      <div class="p" id="nv-minfo" style="font-size:13px"></div>
+    </div>
+    <div id="nv-mplay" style="display:none;flex-direction:column;gap:10px;flex:1;min-height:0">
+      <div class="p" id="nv-mprog" style="font-size:13px;flex:none"></div>
+      <div class="mcard" id="nv-mcard"></div>
+      <div class="mbtn"><button class="glass" id="nv-mno">👎</button><button class="glass" id="nv-myes" style="background:rgba(61,220,132,.22)">👍</button></div>
+      <div class="mbar" id="nv-mbar"></div>
+    </div>
+    <div class="mhit" id="nv-mhit"></div>
+  </div>
+  <div class="nvsheet" id="nv-sheet">
+    <div class="row"><input class="in" id="nv-q" type="search" enterkeyhint="search" placeholder="Film, Serie oder Sender" autocomplete="off"><button class="go" id="nv-sclose" style="background:rgba(255,255,255,.12)">✕</button></div>
+    <div class="nvres" id="nv-res"></div>
+  </div>
+</section>
+
+<nav class="tabs glass">
+  <button class="on" data-tab="v-main"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>Steuern</button>
+  <button data-tab="v-apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Apps</button>
+  <button data-tab="v-nv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M10 9l4 2-4 2z" fill="currentColor"/><path d="M8 21h8"/></svg>Läuft</button>
+  <button data-tab="v-epg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M8 4v16M12 13h6M12 17h4"/></svg>TV-Programm</button>
+  <button data-tab="v-type"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="13" rx="3"/><path d="M6 10h1M10 10h1M14 10h1M7 15h10"/></svg>Tippen</button>
+  <button data-k="KEY_SOURCE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg>Quelle</button>
+</nav>
+</div>
+
+<div class="ime" id="ime"><div class="hd"><span>⌨︎ Eingabe am Fernseher</span><button class="x" id="imex">✕</button></div>
+<div class="row"><input class="in" id="imein" type="search" enterkeyhint="search" placeholder="Hier tippen zum Schreiben" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button class="go" id="imego">Senden</button></div>
+<div class="hint">Am Fernseher wurde ein Eingabefeld geöffnet. Die iPhone-Tastatur öffnet sich, sobald du ins Feld tippst. Auch Diktieren geht.</div></div>
+<script>
+(function () {
+  var DEF_IP = '';
+  var NAMES = { KEY_POWER: 'Ein / Aus', KEY_UP: 'Hoch', KEY_DOWN: 'Runter', KEY_LEFT: 'Links', KEY_RIGHT: 'Rechts', KEY_ENTER: 'OK', KEY_RETURN: 'Zurück', KEY_HOME: 'Home', KEY_REWIND: 'Zurückspulen', KEY_FF: 'Vorspulen', KEY_MUTE: 'Stumm', KEY_VOLUP: 'Lauter', KEY_VOLDOWN: 'Leiser', KEY_CHUP: 'Sender +', KEY_CHDOWN: 'Sender −', KEY_RED: 'Rot', KEY_GREEN: 'Grün', KEY_YELLOW: 'Gelb', KEY_CYAN: 'Blau', KEY_SOURCE: 'Quelle', KEY_PLAY: 'Play', KEY_PAUSE: 'Pause', KEY_MORE: '123-Tasten', KEY_MENU: 'Einstellungen' };
+  function $(i) { return document.getElementById(i); }
+  // Jedes iPhone meldet sich mit eigenem Namen – sonst überschreiben sich die Freigaben gegenseitig
+  function devName() {
+    var n = ''; try { n = localStorage.getItem('devname') || ''; } catch (e) {}
+    if (!n) {
+      var c = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; n = 'LLVM Remote ' + c.charAt(Math.floor(Math.random() * 24)) + c.charAt(Math.floor(Math.random() * 24)) + Math.floor(Math.random() * 10);
+      try { localStorage.setItem('devname', n); Object.keys(localStorage).forEach(function (k) { if (k.indexOf('tok:') === 0) localStorage.removeItem(k); }); } catch (e) {}
+    }
+    return n;
+  }
+  function validIP(v) { return /^\d{1,3}(\.\d{1,3}){3}$/.test(v) && v.split('.').every(function(n){return +n <= 255 && String(+n) === n;}); }
+  function getIp() { try { var v = localStorage.getItem('tvip') || DEF_IP; return validIP(v) ? v : ''; } catch (e) { return ''; } }
+  var ws = null, ready = false, retry = 0, lastT = null, hold = false;
+
+  function status(s, txt) { $('dot').className = 'dot' + (s ? ' ' + s : ''); $('stat').textContent = txt; }
+  function flash(t, ms) { $('last').textContent = t; clearTimeout(lastT); lastT = setTimeout(function () { $('last').textContent = ''; }, ms || 1100); }
+
+  function connect() {
+    hold = false;
+    try { if (ws) { ws.onclose = null; ws.close(); } } catch (e) {}
+    ready = false;
+    if (!getIp()) { status('bad', 'TV-IP einrichten · hier tippen'); return; }
+    status('', 'Verbinde …');
+    var tok = ''; try { tok = localStorage.getItem('tok:' + getIp()) || ''; } catch (e) {}
+    var proto = 'wss://' + getIp() + ':8002';
+    var url = proto + '/api/v2/channels/samsung.remote.control?name=' + btoa(devName()) + (tok ? '&token=' + tok : '');
+    var opened = false;
+    try { ws = new WebSocket(url); } catch (e) { status('bad', 'Keine Verbindung'); return; }
+    ws.onmessage = function (ev) {
+      var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+      if (d.data && d.data.token) { try { localStorage.setItem('tok:' + getIp(), d.data.token); } catch (e) {} }
+      if (d.event === 'ed.installedApp.get') { var list = (d.data && (d.data.data || d.data)) || []; if (list.length) { installed = list; drawAll(); } return; }
+      if (d.event === 'ms.remote.imeStart') { imeOpen(''); return; }
+      if (d.event === 'ms.remote.imeUpdate') { var tv = ''; try { tv = decodeURIComponent(escape(atob(d.data || ''))); } catch (x) { tv = d.data || ''; } if (document.activeElement !== $('imein')) $('imein').value = tv; return; }
+      if (d.event === 'ms.remote.imeEnd') { imeClose(); return; }
+      if (d.event === 'ed.apps.launch') { if (String(d.data) === '200') { clearTimeout(tryT); tries = []; if (lastApp === 'Hue Sync' && curTry && hue.app !== curTry) { hue.app = curTry; hueSave(); } flash('✓ ' + lastApp + ' gestartet', 3000); } else nextTry(); return; }
+      if (d.event === 'ms.channel.connect') {
+        ready = true; retry = 0; certHint(false); status('ok', 'Verbunden · 77" OLED');
+        send({ method: 'ms.channel.emit', params: { event: 'ed.installedApp.get', to: 'host' } });
+        if (!nvWs || nvWs.readyState > 1) setTimeout(nvConnect, 800);
+        var ah = 0; try { ah = +localStorage.getItem('autohome') || 0; localStorage.removeItem('autohome'); } catch (e) {}
+        if (ah && Date.now() - ah < 240000) setTimeout(function () { launch('mcHvbTHWk0.IPTVPlayer,mcHvbTHWkO.IPTVPlayer,IpTvPlay01.IPTVPlayer', 'NexVision'); }, 3000);
+      }
+      else if (d.event === 'ms.channel.unauthorized') { hold = true; status('bad', 'Abgelehnt – hier tippen zum Neuversuch'); }
+      else if (d.event === 'ms.channel.timeOut') { hold = true; status('bad', 'Nicht bestätigt – hier tippen'); }
+    };
+    ws.onopen = function () { opened = true; status('', tok ? 'Verbinde …' : 'Am Fernseher „Zulassen“ – App offen lassen'); };
+    ws.onclose = function () {
+      var was = ready; ready = false;
+      // Freigabe-Anfrage war offen und ist abgebrochen: NICHT automatisch neu verbinden (sonst fragt der Fernseher endlos)
+      if (opened && !was) { if (!hold) status('bad', 'Hier tippen, dann am Fernseher „Zulassen“'); hold = true; return; }
+      if (!opened) { certHint(true); status('bad', 'Fernseher nicht erreichbar'); } if ($('dot').className.indexOf('bad') < 0) status('bad', 'Getrennt – verbinde neu …'); if (!hold) setTimeout(function () { if (!ready && !hold && (!ws || ws.readyState > 1)) connect(); }, Math.min(8000, 1000 * (++retry))); };
+    ws.onerror = function () {};
+  }
+  function certHint(on) { $('certa').style.display = on ? 'flex' : 'none'; $('certa').href = 'https://' + getIp() + ':8002/api/v2/'; }
+  function send(obj) { if (ws && ready) { ws.send(JSON.stringify(obj)); return true; } flash('Nicht verbunden'); if (!ws || ws.readyState > 1) connect(); return false; }
+  function key(k) { if (send({ method: 'ms.remote.control', params: { Cmd: 'Click', DataOfCmd: k, Option: 'false', TypeOfRemote: 'SendRemoteKey' } })) flash('✓ ' + (NAMES[k] || k)); }
+  function raw(cmd, k) { return send({ method: 'ms.remote.control', params: { Cmd: cmd, DataOfCmd: k, Option: 'false', TypeOfRemote: 'SendRemoteKey' } }); }
+  // OK wie echte Fernbedienung: gedrückt halten = Kontextmenü (Press beim Drücken, Release beim Loslassen)
+  var okDown = 0, okHeld = false, okT = null;
+  function okPress() { if (okHeld) return; okHeld = true; okDown = Date.now(); raw('Press', 'KEY_ENTER');
+    okT = setTimeout(function () { if (okHeld) flash('Gedrückt halten … Menü'); }, 600); }
+  function okRelease() { if (!okHeld) return; okHeld = false; clearTimeout(okT); raw('Release', 'KEY_ENTER');
+    flash(Date.now() - okDown > 600 ? '✓ Menü geöffnet' : '✓ OK'); }
+  function text(s) { var b = btoa(unescape(encodeURIComponent(s))); if (send({ method: 'ms.remote.control', params: { Cmd: b, DataOfCmd: 'base64', TypeOfRemote: 'SendInputString' } })) flash('✓ Text gesendet'); }
+  // App-Start: alle bekannten Kennungen nacheinander probieren (je erst DEEP_LINK, dann NATIVE_LAUNCH)
+  var curTry = '', lastApp = '', tries = [], tryT = null, installed = [], pickable = false, pickFor = '';
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function drawAll() {
+    var box = $('all-apps'), h = '';
+    installed.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }).forEach(function (a) {
+      h += '<button class="any" data-id="' + esc(a.appId) + '">' + esc(a.name) + '<i class="aid">' + esc(a.appId) + '</i></button>';
+    });
+    box.innerHTML = h; $('all-lab').style.display = installed.length ? '' : 'none';
+  }
+  // Knopf neu zuordnen: App aus der Liste des Fernsehers wählen, wird auf dem iPhone gemerkt
+  function startPick(label) {
+    pickFor = label; pickable = false; tries = []; clearTimeout(tryT);
+    send({ method: 'ms.channel.emit', params: { event: 'ed.installedApp.get', to: 'host' } });
+    var t = document.querySelector('[data-tab="v-apps"]'); if (t) t.click();
+    $('all-lab').style.display = ''; $('all-lab').textContent = 'TIPPE AUF DIE APP FÜR DEN KNOPF „' + label.toUpperCase() + '“';
+    $('all-lab').style.color = '#ffd60a';
+    setTimeout(function () { $('all-lab').scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 200);
+    flash(label + ' nicht gefunden – bitte in der Liste antippen', 6000);
+  }
+  function endPick() { pickFor = ''; $('all-lab').textContent = 'ALLE APPS AUF DEM FERNSEHER'; $('all-lab').style.color = ''; }
+  function findByName(n) { n = n.toLowerCase(); for (var i = 0; i < installed.length; i++) if (String(installed[i].name).toLowerCase().indexOf(n) >= 0) return installed[i]; return null; }
+  /* ---------- LLVM Home direkt ansteuern ---------- */
+  var HOME_ID = 'm7w7jts1Qj.LLVMHome,m7w7jtslQj.LLVMHome,m7w7jtsIQj.LLVMHome,LlvmHome01.LLVMHome', lastMeta = '';
+  function goHome(target) {
+    lastApp = target === 'cal' ? 'Kalender' : target === 'photos' ? 'Fotos' : target === 'nexvision' ? 'NexVision' : 'Galerie'; lastMeta = target || '';
+    var hid = HOME_ID.split(',');
+    installed.forEach(function (a) { var n = String(a.name).toLowerCase().trim(); if (n === 'nexvision home' && hid.indexOf(a.appId) < 0) hid.unshift(a.appId); });
+    // Eigene Apps „NexVision Kalender“ / „NexVision Galerie“ (Kennung meldet NexVision automatisch)
+    var known = []; try { known = JSON.parse(localStorage.getItem('tvapps') || '[]'); } catch (e) {}
+    var want = target === 'cal' ? /kalender/i : /galerie/i;
+    known.concat(installed.map(function (a) { return { n: a.name, id: a.appId }; })).forEach(function (a) { if (want.test(a.n || '') && hid.indexOf(a.id) < 0) hid.unshift(a.id); });
+    tries = []; hid.forEach(function (id) { tries.push([id, 'DEEP_LINK'], [id, 'NATIVE_LAUNCH']); });
+    flash(lastApp + ' …'); nextTry();
+    if (target) hcSend(target);
+  }
+  // Zusätzlich direkte Nachricht an LLVM Home (falls die App schon läuft, geht es sofort)
+  var hcWs = null;
+  function hcSend(target) {
+    if (!getIp()) { flash('Bitte TV-IP speichern'); return; }
+    var n = 0, acked = false;
+    (function attempt() {
+      if (acked || n++ >= 4) return;
+      try { if (hcWs) { hcWs.onclose = null; hcWs.close(); } } catch (e) {}
+      var tok = ''; try { tok = localStorage.getItem('tokh:' + getIp()) || ''; } catch (e) {}
+      try { hcWs = new WebSocket('wss://' + getIp() + ':8002/api/v2/channels/com.llvm.home?name=' + btoa(devName()) + (tok ? '&token=' + tok : '')); } catch (e) { return; }
+      hcWs.onmessage = function (ev) {
+        var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+        if (d.data && d.data.token) { try { localStorage.setItem('tokh:' + getIp(), d.data.token); } catch (e) {} }
+        if (d.event === 'ms.channel.connect') hcWs.send(JSON.stringify({ method: 'ms.channel.emit', params: { event: 'go', data: target, to: 'host' } }));
+        if (d.event === 'goack') { acked = true; clearTimeout(tryT); tries = []; flash('✓ ' + lastApp, 3000); try { hcWs.close(); } catch (e) {} }
+      };
+      setTimeout(attempt, 2600);
+    })();
+  }
+  function launch(ids, label, fromBtn) {
+    pickable = !!fromBtn;
+    lastMeta = '';
+    lastApp = label; tries = [];
+    // Zuerst die App nehmen, die auf dem Fernseher genau so heißt (Apps2Samsung vergibt manchmal eigene Kennungen)
+    var want = String(label).toLowerCase(), names = want === 'nexvision' ? ['nexvision', 'llvm', 'iptv player'] : [want];
+    installed.forEach(function (a) { var n = String(a.name).toLowerCase().trim(); if (names.indexOf(n) >= 0 && ids.split(',').indexOf(a.appId) < 0) ids = a.appId + ',' + ids; });
+    var mp = ''; try { mp = localStorage.getItem('map:' + want) || ''; } catch (e) {}
+    if (mp) ids = mp + ',' + ids.split(',').filter(function (x) { return x !== mp; }).join(',');   // selbst zugeordnete App zuerst
+    ids.split(',').forEach(function (id) { tries.push([id, 'DEEP_LINK'], [id, 'NATIVE_LAUNCH']); });
+    flash(label + ' startet …'); nextTry();
+  }
+  function nextTry() {
+    clearTimeout(tryT);
+    var t = tries.shift();
+    if (!t) {
+      if (pickable && installed.length) { startPick(lastApp); return; }
+      flash(lastApp + ': auf dem Fernseher nicht gefunden', 5000); return; }
+    curTry = t[0];
+    var dt = { appId: t[0], action_type: t[1] }; if (lastMeta && t[1] === 'DEEP_LINK') dt.metaTag = lastMeta;
+    send({ method: 'ms.channel.emit', params: { event: 'ed.apps.launch', to: 'host', data: dt } });
+    try { fetch('https://' + getIp() + ':8002/api/v2/applications/' + t[0], { method: 'POST', mode: 'no-cors' }).catch(function () {}); } catch (e) {}
+    tryT = setTimeout(nextTry, 2500);
+  }
+
+  // Tasten mit Gedrückt-halten-Wiederholung
+  var repT = null, repI = null;
+  function stopRep() { clearTimeout(repT); clearInterval(repI); repT = repI = null; }
+  var downB = null, dx0 = 0, dy0 = 0;
+  document.addEventListener('pointerdown', function (e) {
+    var b = e.target.closest('[data-k]'); downB = b; dx0 = e.clientX; dy0 = e.clientY; if (!b) return;
+    if (b.hasAttribute('data-rep')) {
+      e.preventDefault(); var k = b.getAttribute('data-k'); key(k);
+      repT = setTimeout(function () { repI = setInterval(function () { key(k); }, 130); }, 420);
+    }
+  });
+  document.addEventListener('pointermove', function (e) { if (downB && Math.abs(e.clientX - dx0) + Math.abs(e.clientY - dy0) > 12) { downB = null; stopRep(); } });
+  document.addEventListener('pointerup', function (e) {
+    stopRep(); var b = downB; downB = null;
+    if (b && !b.hasAttribute('data-rep') && b.contains(e.target)) key(b.getAttribute('data-k'));
+  });
+  document.addEventListener('pointercancel', function () { downB = null; stopRep(); });
+
+  document.addEventListener('click', function (e) { var g = e.target.closest('[data-go]'); if (g) goHome(g.getAttribute('data-go')); });
+  (function () {
+    var hb = $('homeb'), t = 0, longp = false;
+    hb.addEventListener('pointerdown', function () { longp = false; clearTimeout(t); t = setTimeout(function () { longp = true; key('KEY_HOME'); if (navigator.vibrate) navigator.vibrate(30); }, 600); });
+    hb.addEventListener('pointerup', function () { clearTimeout(t); if (!longp) launch('mcHvbTHWk0.IPTVPlayer,mcHvbTHWkO.IPTVPlayer,IpTvPlay01.IPTVPlayer', 'NexVision'); });
+    hb.addEventListener('pointerleave', function () { clearTimeout(t); });
+  })();
+
+  // Ein/Aus: Fernseher an → Taste senden. Fernseher aus → Kurzbefehl „Fernseher an“ (SmartThings) starten
+  var powT = null, powDone = false;
+  $('pow').addEventListener('pointerdown', function () { powDone = false; if (!ready) return; $('pow').classList.add('arm'); powT = setTimeout(function () { powDone = true; $('pow').classList.remove('arm'); key('KEY_POWER'); }, 650); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { $('pow').addEventListener(ev, function () { clearTimeout(powT); $('pow').classList.remove('arm'); }); });
+  $('pow').addEventListener('click', function () {
+    if (ready) { if (!powDone) flash('Zum Ausschalten kurz gedrückt halten', 2200); return; }
+    flash('Fernseher wird eingeschaltet …'); try { localStorage.setItem('autohome', String(Date.now())); } catch (e) {}
+    location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('Fernseher an');
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden || ready || hold) return;
+    if (!ws || ws.readyState > 1) connect();
+  });
+  document.querySelector('.pill').addEventListener('click', function () { if (!getIp()) { document.querySelector('[data-tab="v-type"]').click(); setTimeout(function(){ $('ip').scrollIntoView({block:'center'}); $('ip').focus(); },150); return; } if (!ready) { connect(); return; } if (this.classList.contains('np')) document.querySelector('[data-tab="v-nv"]').click(); });
+  var okb = $('okb');
+  okb.addEventListener('pointerdown', function (e) { e.preventDefault(); okPress(); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { okb.addEventListener(ev, okRelease); });
+  okb.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  var playing = true;
+  $('pp').addEventListener('click', function () { key(playing ? 'KEY_PAUSE' : 'KEY_PLAY'); playing = !playing; });
+
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('.any');
+    if (a && pickFor) { var lb = pickFor; try { localStorage.setItem('map:' + lb.toLowerCase(), a.getAttribute('data-id')); } catch (x) {} endPick();
+      var m = document.querySelector('[data-tab="v-main"]'); if (m) m.click(); launch(a.getAttribute('data-id'), lb); flash('✓ Knopf „' + lb + '“ gemerkt', 3000); return; }
+    if (a) { launch(a.getAttribute('data-id'), a.firstChild.textContent); return; }
+    var n = e.target.closest('[data-app-name]'); if (!n) return;
+    var hit = findByName(n.getAttribute('data-app-name'));
+    if (hit) launch(hit.appId, n.firstChild.textContent);
+    else { flash('Suche ' + n.firstChild.textContent + ' …'); send({ method: 'ms.channel.emit', params: { event: 'ed.installedApp.get', to: 'host' } });
+      setTimeout(function () { var h2 = findByName(n.getAttribute('data-app-name')); if (h2) launch(h2.appId, n.firstChild.textContent); else flash(n.firstChild.textContent + ': auf dem Fernseher nicht gefunden'); }, 1500); }
+  });
+  [].forEach.call(document.querySelectorAll('[data-app]'), function (b) {
+    var lt = null, long = false;
+    b.addEventListener('pointerdown', function () { long = false; lt = setTimeout(function () { long = true; startPick(b.firstChild.textContent); }, 800); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { b.addEventListener(ev, function () { clearTimeout(lt); }); });
+    b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    b.addEventListener('click', function () { if (long) { long = false; return; } launch(b.getAttribute('data-app'), b.firstChild.textContent, true); });
+  });
+  [].forEach.call(document.querySelectorAll('[data-tab]'), function (b) {
+    b.addEventListener('click', function () {
+      [].forEach.call(document.querySelectorAll('.view'), function (v) { v.classList.toggle('on', v.id === b.getAttribute('data-tab')); });
+      [].forEach.call(document.querySelectorAll('[data-tab]'), function (x) { x.classList.toggle('on', x === b); });
+    });
+  });
+
+  // Tasten / Touchpad
+  function mode(t) { $('rw').classList.toggle('touchmode', t); $('m-touch').classList.toggle('on', t); $('m-keys').classList.toggle('on', !t); try { localStorage.setItem('mode', t ? 't' : 'k'); } catch (e) {} }
+  $('m-keys').onclick = function () { mode(false); }; $('m-touch').onclick = function () { mode(true); };
+  try { if (localStorage.getItem('mode') === 't') mode(true); } catch (e) {}
+  var sx = 0, sy = 0, moved = false, tp = $('touch');
+  var tpHold = null;
+  tp.addEventListener('touchstart', function (e) { var t = e.touches[0]; sx = t.clientX; sy = t.clientY; moved = false;
+    tpHold = setTimeout(function () { if (!moved) { moved = true; okPress(); } }, 550); }, { passive: true });
+  tp.addEventListener('touchmove', function (e) {
+    var t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) > 38 && !okHeld) { clearTimeout(tpHold); key(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'KEY_RIGHT' : 'KEY_LEFT') : (dy > 0 ? 'KEY_DOWN' : 'KEY_UP')); sx = t.clientX; sy = t.clientY; moved = true; }
+  }, { passive: true });
+  tp.addEventListener('touchend', function () { clearTimeout(tpHold); if (okHeld) okRelease(); else if (!moved) key('KEY_ENTER'); });
+
+
+
+  // ---------- Hue Sync: aus über die Bridge, ein über die Hue Sync App am Fernseher ----------
+  var hue = {}; try { hue = JSON.parse(localStorage.getItem('hue') || '{}'); } catch (e) {}
+  if (!hue.app) hue.app = 'kupCeldDkX.HueSync,kupCeIdDkX.HueSync';   // Hue Sync App auf dem S90H (beide Schreibweisen l/I)
+  function hueSave() { try { localStorage.setItem('hue', JSON.stringify(hue)); } catch (e) {} hueUi(); }
+  function hueUi() {
+    $('hue-ip').value = hue.ip || ''; $('hue-app').value = hue.app || '';
+    $('hue-cert').href = hue.ip ? 'https://' + hue.ip + '/api/0/config' : '#';
+    $('hue-st').textContent = !hue.ip ? 'Bridge suchen oder IP eintragen.' : !hue.user ? 'Erst „Zertifikat bestätigen“ (Warnung mit „Details → Website besuchen“ bestätigen), dann den runden Knopf auf der Bridge drücken und „Koppeln“ tippen.' :
+      '✓ Bridge gekoppelt' + (hue.app ? ' · Hue Sync App eingetragen' : ' · App-ID fehlt noch (steht in NexVision → Einstellungen → App-Kennung)');
+  }
+  function hueReq(method, path, body, ok, bad) {
+    if (!hue.ip) { if (bad) bad('keine Bridge'); return; }
+    fetch('https://' + hue.ip + '/api' + path, { method: method, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json(); }).then(function (j) { if (ok) ok(j); })['catch'](function (e) { if (bad) bad(e); });
+  }
+  function hueGroups(cb) {
+    hueReq('GET', '/' + hue.user + '/groups', null, function (j) {
+      var out = []; for (var id in j) if (j[id] && j[id].type === 'Entertainment') out.push({ id: id, active: !!(j[id].stream && j[id].stream.active), name: j[id].name });
+      cb(out);
+    }, function () { cb(null); });
+  }
+  function hueRefresh() {
+    if (!hue.user) return;
+    hueGroups(function (g) { var on = !!(g && g.some(function (x) { return x.active; })); $('hueb').classList.toggle('on', on); $('huel').textContent = g ? (on ? 'Sync an' : 'Sync aus') : 'Hue Sync'; });
+  }
+  function hueToggle() {
+    if (!hue.user) { openHueSetup(); flash('Hue Sync erst einrichten', 2500); return; }
+    hueGroups(function (g) {
+      if (!g) { flash('Hue Bridge nicht erreichbar – Zertifikat bestätigen?', 3500); openHueSetup(); return; }
+      var act = g.filter(function (x) { return x.active; });
+      if (act.length) {
+        act.forEach(function (x) { hueReq('PUT', '/' + hue.user + '/groups/' + x.id, { stream: { active: false } }); });
+        flash('Hue Sync aus', 2500); setTimeout(hueRefresh, 1500); return;
+      }
+      if (!hue.app) { flash('App-ID der Hue Sync App fehlt', 3000); openHueSetup(); return; }
+      flash('Hue Sync wird gestartet …', 4000);
+      var backTo = Date.now() - nvSeen < 15000 && nvSt && nvSt.on;   // lief gerade NexVision? Dann danach dorthin zurück
+      launch(hue.app, 'Hue Sync');
+      var presses = 0, done = false, t0 = Date.now();
+      function finish() {
+        done = true; hueRefresh(); flash('✓ Hue Sync an – zurück …', 3000);
+        // Hue-App beenden (Sync läuft weiter): ZURÜCK öffnet „App beenden?“, OK bestätigt „Beenden“
+        setTimeout(function () { key('KEY_RETURN'); }, 900);
+        setTimeout(function () { key('KEY_ENTER'); }, 2300);
+        if (backTo) setTimeout(function () { launch('mcHvbTHWk0.IPTVPlayer,mcHvbTHWkO.IPTVPlayer', 'NexVision'); }, 4000);
+      }
+      function press() {
+        if (done) return;
+        presses++; flash('Hue Sync: Start-Knopf wird gedrückt …', 2500); key('KEY_ENTER');
+        // erst NACH dem Drücken prüfen, ob Sync läuft
+        var t1 = Date.now();
+        (function check() {
+          hueGroups(function (g) {
+            if (done) return;
+            if (g && g.some(function (x) { return x.active; })) { finish(); return; }
+            if (Date.now() - t1 < 5000) { setTimeout(check, 1000); return; }
+            if (presses < 2) press(); else flash('Hue Sync: bitte in der App den runden Knopf drücken', 5000);
+          });
+        })();
+      }
+      setTimeout(press, 7000);
+    });
+  }
+  function openHueSetup() { document.querySelector('[data-tab="v-type"]').click(); setTimeout(function () { $('hue-lab').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150); }
+  (function () {
+    var hb = $('hueb'), t = null, longp = false;
+    hb.addEventListener('pointerdown', function () { longp = false; t = setTimeout(function () { longp = true; openHueSetup(); }, 700); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { hb.addEventListener(ev, function () { clearTimeout(t); }); });
+    hb.addEventListener('click', function () { if (!longp) hueToggle(); });
+  })();
+  $('hue-find').onclick = function () {
+    $('hue-st').textContent = 'Suche Bridge …';
+    fetch('https://discovery.meethue.com/').then(function (r) { return r.json(); }).then(function (a) {
+      if (a && a[0] && a[0].internalipaddress) { hue.ip = a[0].internalipaddress; hueSave(); } else $('hue-st').textContent = 'Keine Bridge gefunden – IP aus der Hue-App eintragen (Einstellungen → Bridges → i).';
+    })['catch'](function () { $('hue-st').textContent = 'Suche fehlgeschlagen – IP aus der Hue-App eintragen (Einstellungen → Bridges → i).'; });
+  };
+  $('hue-ip').addEventListener('change', function () { hue.ip = this.value.trim(); hueSave(); });
+  $('hue-save').onclick = function () { hue.app = $('hue-app').value.trim(); hue.ip = $('hue-ip').value.trim() || hue.ip; hueSave(); flash('Gespeichert', 1500); };
+  $('hue-pair').onclick = function () {
+    hue.ip = $('hue-ip').value.trim() || hue.ip; if (!hue.ip) { $('hue-st').textContent = 'Erst die Bridge-IP eintragen.'; return; }
+    hueReq('POST', '', { devicetype: 'nexremote#iphone' }, function (j) {
+      var r = j && j[0];
+      if (r && r.success && r.success.username) { hue.user = r.success.username; hueSave(); hueRefresh(); flash('✓ Hue Bridge gekoppelt', 2500); }
+      else $('hue-st').textContent = r && r.error && r.error.type === 101 ? 'Bitte zuerst den runden Knopf auf der Bridge drücken, dann innerhalb von 30 s „Koppeln“.' : 'Koppeln fehlgeschlagen: ' + (r && r.error ? r.error.description : 'unbekannt');
+    }, function () { $('hue-st').textContent = 'Bridge nicht erreichbar. Erst „Zertifikat bestätigen“ antippen und die Warnung bestätigen.'; });
+  };
+  hueUi(); setTimeout(hueRefresh, 1500); setInterval(function () { if (!document.hidden) hueRefresh(); }, 15000);
+
+  // ---------- NexVision: Läuft gerade (Kanal com.nexvision.app) ----------
+  var nvWs = null, nvOk = false, nvSt = null, nvDrag = false, nvRetry = 0, nvSeen = 0;
+  setInterval(function () { if (nvOk && Date.now() - nvSeen > 6000) { try { nvWs.send(JSON.stringify({ method: 'ms.channel.emit', params: { event: 'nv.cmd', data: JSON.stringify({ c: 'hello' }), to: 'broadcast' } })); } catch (e) {} } nvRender(); }, 4000);
+  function nvFmt(s) { s = Math.max(0, Math.floor(s || 0)); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (x < 10 ? '0' : '') + x; }
+  function nvConnect() {
+    if (!getIp()) return;
+    try { if (nvWs) { nvWs.onclose = null; nvWs.close(); } } catch (e) {}
+    var tok = ''; try { tok = localStorage.getItem('tokn:' + getIp()) || ''; } catch (e) {}
+    var nproto = 'wss://' + getIp() + ':8002';
+    try { nvWs = new WebSocket(nproto + '/api/v2/channels/com.nexvision.app?name=' + btoa(devName()) + (tok ? '&token=' + tok : '')); } catch (e) { return; }
+    nvWs.onmessage = function (ev) {
+      var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+      if (d.data && d.data.token) { try { localStorage.setItem('tokn:' + getIp(), d.data.token); } catch (e) {} }
+      if (d.event === 'ms.channel.connect') { nvOk = true; nvRetry = 0; nvCmd({ c: 'hello' }); }
+      var x = d.data; if (typeof x === 'string') { try { x = JSON.parse(x); } catch (e) {} }
+      if (d.event === 'nv.state') { nvSt = x; nvSeen = Date.now(); nvRender(); if ($('nv-gsheet').classList.contains('on')) nvSets(); }
+      if (d.event === 'nv.results') nvResults(x);
+      if (d.event === 'nv.match') mtEv(x || {});
+      if (d.event === 'nv.epg') epgEv(x);
+      if (d.event === 'nv.wl' && x && x.keys) { nvWl = {}; x.keys.forEach(function (k) { nvWl[k] = 1; }); [].forEach.call(document.querySelectorAll('[data-wl]'), function (b) { b.classList.toggle('on', !!nvWl[b.getAttribute('data-wl')]); }); }
+      if (d.event === 'nv.apps' && x && x.length) { try { localStorage.setItem('tvapps', JSON.stringify(x)); } catch (e) {} }
+    };
+    nvWs.onclose = function () { nvOk = false; setTimeout(function () { if (ready) nvConnect(); }, Math.min(15000, 2000 * (++nvRetry))); };
+  }
+  function nvCmd(c) { if (!nvOk) { flash('NexVision nicht verbunden'); if (!nvWs || nvWs.readyState > 1) nvConnect(); return; } nvWs.send(JSON.stringify({ method: 'ms.channel.emit', params: { event: 'nv.cmd', data: JSON.stringify(c), to: 'broadcast' } })); }
+  function nvRender() {
+    var fresh = Date.now() - nvSeen < 12000, s = fresh ? (nvSt || {}) : {};
+    $('nv-off').style.display = s.on ? 'none' : ''; $('nv-on').style.display = s.on ? 'flex' : 'none';
+    document.body.classList.toggle('nvlive', fresh);
+    // Statuszeile oben: was gerade läuft
+    var pill = document.querySelector('.pill');
+    if (s.on && ready) { pill.classList.add('np'); $('stat').textContent = (s.paused ? '❚❚ ' : '▶ ') + (s.title || '') + (s.d > 0 && s.kind !== 'live' ? ' · noch ' + nvFmt(s.d - s.t) : ''); }
+    else if (pill.classList.contains('np')) { pill.classList.remove('np'); if (ready) $('stat').textContent = 'Verbunden · 77" OLED'; }
+    if (!s.on) {
+      $('nv-off').textContent = !ready ? 'Fernseher nicht verbunden.' : !nvOk ? 'Verbinde mit NexVision … Falls am Fernseher „Zulassen?“ erscheint, bitte bestätigen.' :
+        fresh ? 'NexVision ist offen, spielt aber gerade nichts. Starte einen Film oder Sender – dann siehst du ihn hier.' : 'NexVision antwortet nicht. Ist NexVision geöffnet? (Braucht Version 32 oder neuer.)';
+      return;
+    }
+    $('nv-title').textContent = s.title || ''; $('nv-sub').innerHTML = (s.rate ? '<b class="nvr">★ ' + esc(s.rate) + '</b>' : '') + (s.fsk != null ? '<span class="nvf f' + (s.fsk >= 18 ? 18 : s.fsk >= 16 ? 16 : s.fsk >= 12 ? 12 : s.fsk >= 6 ? 6 : 0) + '">FSK ' + esc(s.fsk) + '</span>' : '') + esc(s.sub || ''); if ($('nv-desc').textContent !== (s.desc || '')) { $('nv-desc').textContent = s.desc || ''; $('nv-desc').classList.remove('open'); } $('nv-desc').style.display = s.desc ? '' : 'none';
+    if (s.img) { if ($('nv-img').getAttribute('src') !== s.img) $('nv-img').src = s.img; } else $('nv-img').removeAttribute('src');
+    var live = s.kind === 'live', hasT = s.d > 0;
+    $('nv-seekbox').style.display = hasT ? '' : 'none';
+    $('nv-seek').disabled = live;
+    if (hasT && !nvDrag) { $('nv-seek').max = Math.floor(s.d); $('nv-seek').value = Math.floor(s.t || 0); }
+    $('nv-t1').textContent = nvFmt(nvDrag ? +$('nv-seek').value : s.t); $('nv-t2').textContent = hasT ? '−' + nvFmt(s.d - (nvDrag ? +$('nv-seek').value : s.t)) : '';
+    $('nv-pp').textContent = s.paused ? '▶' : '❚❚';
+    $('nv-end').textContent = hasT && !live ? 'Ende um ' + (function (d) { return (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes(); })(new Date(Date.now() + (s.d - s.t) * 1000)) + ' Uhr' : '';
+    if (live && s.on) { $('nv-end').innerHTML = (s.range ? '<span>' + esc(s.range) + '</span>' : '') + (s.next ? '<small class="nvnx">Danach: ' + esc(s.next) + '</small>' : ''); }
+    $('nv-fav').textContent = s.fav ? '★ Gemerkt' : '☆ Merken'; $('nv-fav').className = s.fav ? 'on' : '';
+    $('nv-sleep').textContent = '⏾ Schlaf-Timer: ' + (s.sleep ? 'noch ' + s.sleep + ' Min.' : 'Aus'); $('nv-sleep').className = s.sleep ? 'on' : '';
+    var asl = ASP.filter(function (a) { return a[0] === (s.aspect || 'auto'); })[0]; $('nv-asp').textContent = '▭ Bild: ' + (asl ? asl[1] : 'Original');
+    // Live: Sender wechseln statt spulen
+    $('nv-b1').textContent = live ? '‹ Sender' : '−10 s'; $('nv-b1').setAttribute('data-nv', live ? 'key:KEY_CHDOWN' : 'skip:-10');
+    $('nv-b2').textContent = live ? 'Sender ›' : '+30 s'; $('nv-b2').setAttribute('data-nv', live ? 'key:KEY_CHUP' : 'skip:30');
+    $('nv-next').style.visibility = s.kind === 'episode' ? '' : 'hidden';
+    function chips(box, arr, type) {
+      var h = '', n = 0; (arr || []).forEach(function (a) { var l = a.l; if (a.i >= 0) { n++; if (/^(Unbekannt|UND)\b/i.test(l)) l = (type === 'sub' ? 'Untertitel ' : 'Tonspur ') + n + l.replace(/^(Unbekannt|UND)/i, ''); } h += '<button class="' + (a.on ? 'on' : '') + '" data-nvt="' + type + '" data-i="' + a.i + '" data-l="' + esc(l) + '" data-lang="' + esc(a.lang || '') + '">' + esc(l) + '</button>'; });
+      box.innerHTML = h || '<span class="p" style="font-size:12px">–</span>';
+    }
+    chips($('nv-audio'), s.audio, 'audio'); chips($('nv-subs'), s.subs, 'sub');
+  }
+  function nvResults(x) {
+    var h = '';
+    if (x && x.adv) {
+      if (x.f) { advF = x.f; try { localStorage.setItem('nvadv', JSON.stringify(advF)); } catch (e) {} advDraw(); }
+      $('nv-rtitle').textContent = x.sum ? '✦ ' + x.sum : '✦ Unsere Vorschläge';
+      (x.items || []).forEach(function (r) { nvWl[r.k] = r.wl ? 1 : 0; h += '<div class="rw"><button data-nvk="' + esc(r.k) + '" data-kind="' + r.kind + '" data-adv="1"><img ' + (r.img ? 'src="' + esc(r.img) + '"' : '') + ' alt="" onerror="this.style.visibility=\'hidden\'"><span><b>' + esc(r.n) + '</b><small>' + esc(r.why || '') + '</small></span></button><button class="wlb' + (r.wl ? ' on' : '') + '" data-wl="' + esc(r.k) + '" aria-label="Merken">🔖</button></div>'; });
+      $('nv-ares').innerHTML = h || '<div class="p">Keine Treffer – lockere die Filter.</div>';
+      if (advRnd && x.items && x.items.length) { advRnd = false; var pk = x.items[Math.floor(Math.random() * Math.min(10, x.items.length))]; nvCmd({ c: 'open', k: pk.k, play: false }); flash('🎲 ' + pk.n, 3000); $('nv-rsheet').classList.remove('on'); }
+      return;
+    }
+    ((x && x.items) || []).forEach(function (r) {
+      var t = { movie: 'Film', series: 'Serie', live: 'Sender' }[r.kind] || '';
+      h += '<button data-nvk="' + esc(r.k) + '" data-kind="' + r.kind + '"><img ' + (r.img ? 'src="' + esc(r.img) + '"' : '') + ' alt="" onerror="this.style.visibility=\'hidden\'"><span><b>' + esc(r.n) + '</b><small>' + [t, r.y, r.r ? '★ ' + r.r : ''].filter(Boolean).join(' · ') + '</small></span></button>';
+    });
+    $('nv-res').innerHTML = h || '<div class="p">Nichts gefunden.</div>';
+  }
+  function nvSearch() { var q = $('nv-q').value.trim(); if (!q) return; $('nv-q').blur(); $('nv-res').innerHTML = '<div class="p">Suche …</div>'; nvCmd({ c: 'search', q: q }); }
+  function nvSets() {
+    var s = nvSt || {}, h = '';
+    $('nv-refresh').textContent = s.refreshing ? '⟳ Wird aktualisiert …' : '⟳ Inhalte aktualisieren';
+    // Kurz und verständlich: „Reihenfolge“ braucht niemand, Beschriftungen knapp
+    var TITLE = { sortVod: 'Filme & Serien sortieren nach', sortLive: 'Sender sortieren nach', minRating: 'Nur Titel ab Bewertung' };
+    var NAMES = { rating: 'Beste', added: 'Neu hinzugefügt', year: 'Neueste Filme', az: 'A–Z', num: 'Kanalnummer', '0': 'Alle' };
+    var ORDER = { sortVod: 0, minRating: 1, sortLive: 2 };
+    (s.set || []).filter(function (r) { return r.id !== 'dir'; }).sort(function (a, b) { return ORDER[a.id] - ORDER[b.id]; }).forEach(function (r) {
+      h += '<div class="lab" style="margin-top:8px">' + esc((TITLE[r.id] || r.l).toUpperCase()) + '</div><div class="nvchips" style="flex-wrap:wrap;overflow:visible">';
+      r.o.forEach(function (o) { var nm = NAMES[o[0]] || o[1].replace(/^ab ★ (\d)\.0$/, '★ $1+'); h += '<button class="' + (o[0] === r.cur ? 'on' : '') + '" data-nvset="' + esc(r.id) + '" data-v="' + esc(o[0]) + '">' + esc(nm) + '</button>'; });
+      h += '</div>';
+    });
+    $('nv-sets').innerHTML = h || '<div class="p">Keine Verbindung zu NexVision.</div>';
+  }
+
+  // 📺 TV-Programm
+  var epg = { cat: localStorage.getItem('epgcat') || 'de', page: 0, when: 'now', data: null, open: {} };
+  function epgAsk() { $('epg-list').innerHTML = '<div class="p">Lade Programm …</div>'; nvCmd({ c: 'epg', cat: epg.cat, page: epg.page }); }
+  function hhmm(t) { var d = new Date(t * 1000); return (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes(); }
+  function epgWhenTs() {
+    var now = Date.now() / 1000; if (epg.when === 'now') return now;
+    var p = epg.when.split(':'), d = new Date(); d.setHours(+p[0], +p[1], 0, 0); var t = d.getTime() / 1000; if (t < now - 3600 * 3) t += 86400; return t + 60;
+  }
+  // türkische Kategorien/Sender in der Remote zusätzlich ausblenden (unabhängig von der NexVision-Version)
+  var EPG_TR = /(^|[\s|\[(:•·-])(tr|tur|t[üu]rk|turkey|t[üu]rkiye|turkish)(?=[\s|\])::•·-]|$)|\btrt\b|habert[üu]rk|kanal\s?d\b|show\s?tv|\ba\s?haber|teve\s?2|beyaz\s?tv|tivibu|digit[üu]rk|\bbein\b|\btgrt\b|euro\s?d\b|euro\s?star\b/i;
+  var EPG_SC = 'ᴀAʙBᴄCᴅDᴇEꜰFɢGʜHɪIᴊJᴋKʟLᴍMɴNᴏOᴘPǫQʀRꜱSᴛTᴜUᴠVᴡWʏYᴢZᴬAᴮBᴰDᴱEᴳGᴴHᴵIᴶJᴷKᴸLᴹMᴺNᴼOᴾPᴿRᵀTᵁUⱽVᵂW';
+  function epgFold(t) { t = String(t || ''); var o = ''; for (var i = 0; i < t.length; i++) { var j = EPG_SC.indexOf(t[i]); o += j >= 0 && j % 2 === 0 ? EPG_SC[j + 1] : t[i]; } return o.replace(/\uD83C\uDDF9\uD83C\uDDF7/g, 'TR '); }
+  function epgTr(t) { return EPG_TR.test(epgFold(t)); }
+  function epgDraw() {
+    var x = epg.data;
+    if (x) { x.cats = (x.cats || []).filter(function (c) { return !epgTr(c[1]); }); if (epg.cat !== 'fav') x.items = (x.items || []).filter(function (c) { return !epgTr(c.n); }); }
+    if (x && x.cats && epg.cat !== 'de' && epg.cat !== 'fav' && !x.cats.some(function (c) { return c[0] === epg.cat; })) { epg.cat = 'de'; epg.page = 0; try { localStorage.setItem('epgcat', 'de'); } catch (e) {} setTimeout(epgAsk, 0); }
+    var ch = '<button class="' + (epg.cat === 'fav' ? 'on' : '') + '" data-ec="fav">⭐ Favoriten</button><button class="' + (epg.cat === 'de' ? 'on' : '') + '" data-ec="de">Alle deutschen</button>';
+    ((x && x.cats) || []).forEach(function (c) { ch += '<button class="' + (epg.cat === c[0] ? 'on' : '') + '" data-ec="' + esc(c[0]) + '">' + esc(c[1]) + '</button>'; });
+    $('epg-cats').innerHTML = ch;
+    var W = [['now', 'Jetzt'], ['18:00', '18:00'], ['20:15', '20:15'], ['22:00', '22:00'], ['23:30', '23:30']], wh = '';
+    W.forEach(function (w) { wh += '<button class="' + (epg.when === w[0] ? 'on' : '') + '" data-ew="' + w[0] + '">' + w[1] + '</button>'; });
+    $('epg-when').innerHTML = wh;
+    if (!x) return;
+    var T = epgWhenTs(), now = Date.now() / 1000, h = '';
+    (x.items || []).forEach(function (c) {
+      var P = c.p || [], cur = null, nxt = null, i;
+      for (i = 0; i < P.length; i++) if (P[i].s <= T && P[i].e > T) { cur = P[i]; nxt = P[i + 1]; break; }
+      if (!cur) for (i = 0; i < P.length; i++) if (P[i].s > T) { nxt = P[i]; break; }
+      var pr = cur && epg.when === 'now' ? Math.max(0, Math.min(100, (now - cur.s) / (cur.e - cur.s) * 100)) : -1;
+      var all = P.map(function (q) { return '<div><b>' + hhmm(q.s) + '</b>' + esc(q.t) + (q.r ? '<span class="er8">★ ' + String(q.r).replace('.', ',') + '</span>' : '') + (q.d ? '<br><small style="color:#aab">' + esc(q.d) + '</small>' : '') + '</div>'; }).join('');
+      h += '<div class="er' + (epg.open[c.k] ? ' open' : '') + '" data-ek="' + esc(c.k) + '"><img src="' + esc(c.logo || '') + '" alt="" onerror="this.style.visibility=\'hidden\'"><div class="ec">' +
+        '<div class="en">' + (c.fav ? '⭐ ' : '') + (c.num ? c.num + ' · ' : '') + esc(c.n) + '</div>' +
+        (c.p === null ? '<div class="ex">lädt …</div>' : cur ? '<div class="et"><i>' + hhmm(cur.s) + '</i>' + esc(cur.t) + (cur.r ? '<span class="er8">★ ' + String(cur.r).replace('.', ',') + '</span>' : '') + '</div>' + (pr >= 0 ? '<div class="eb"><b style="width:' + pr + '%"></b></div>' : '') : '<div class="ex">' + (P.length ? 'keine Angabe für diese Zeit' : 'kein Programm verfügbar') + '</div>') +
+        (nxt ? '<div class="ex">Danach ' + hhmm(nxt.s) + ' ' + esc(nxt.t) + '</div>' : '') +
+        '<div class="eall">' + all + '</div><button class="ego" data-eon="' + esc(c.k) + '">▶ Einschalten</button></div></div>';
+    });
+    $('epg-list').innerHTML = h || '<div class="p">Keine Sender in dieser Auswahl.</div>';
+    var pages = Math.max(1, Math.ceil((x.total || 0) / (x.per || 20)));
+    $('epg-pinfo').textContent = 'Seite ' + (epg.page + 1) + ' / ' + pages + ' · ' + (x.total || 0) + ' Sender';
+    $('epg-prev').disabled = epg.page <= 0; $('epg-next').disabled = epg.page >= pages - 1;
+  }
+  $('v-epg').addEventListener('click', function (e) {
+    var b;
+    if ((b = e.target.closest('[data-eon]'))) { nvCmd({ c: 'open', k: b.getAttribute('data-eon') }); flash('Schaltet um …', 2000); return; }
+    if ((b = e.target.closest('[data-ec]'))) { epg.cat = b.getAttribute('data-ec'); epg.page = 0; try { localStorage.setItem('epgcat', epg.cat); } catch (x) {} epgDraw(); epgAsk(); return; }
+    if ((b = e.target.closest('[data-ew]'))) { epg.when = b.getAttribute('data-ew'); epgDraw(); return; }
+    if ((b = e.target.closest('[data-ek]'))) { var k = b.getAttribute('data-ek'); epg.open[k] = !epg.open[k]; b.classList.toggle('open', !!epg.open[k]); return; }
+  });
+  $('epg-prev').onclick = function () { if (epg.page > 0) { epg.page--; epgAsk(); } };
+  $('epg-next').onclick = function () { epg.page++; epgAsk(); };
+  $('epg-reload').onclick = epgAsk;
+  document.querySelector('[data-tab="v-epg"]').addEventListener('click', function () { epgDraw(); epgAsk(); });
+  function epgEv(x) { if (!x || x.cat !== epg.cat || x.page !== epg.page) return; epg.data = x; if ($('v-epg').classList.contains('on')) epgDraw(); }
+  // ✦ Filmberater
+  var ADV = [
+    ['type', 'WAS?', 0, [['both', 'Filme & Serien'], ['movie', 'Filme'], ['series', 'Serien'], ['live', '📺 Jetzt im TV']]],
+    ['imdb', 'IMDB-BEWERTUNG', 0, [['6', '★ ab 6'], ['6.5', '★ ab 6,5'], ['7', '★ ab 7'], ['7.5', '★ ab 7,5'], ['8', '★ ab 8']]],
+    ['mood', 'STIMMUNG', 0, [['spannend', '⚡ Spannend'], ['lustig', '😂 Lustig'], ['gemuetlich', '☕ Gemütlich'], ['romantisch', '❤ Romantisch'], ['grusel', '👻 Gruselig'], ['episch', '🏔 Episch']]],
+    ['genre', 'GENRE (mehrere möglich)', 1, [['action', 'Action'], ['thriller', 'Thriller'], ['krimi', 'Krimi'], ['drama', 'Drama'], ['komodie', 'Komödie'], ['science fiction', 'Sci-Fi'], ['fantasy', 'Fantasy'], ['abenteuer', 'Abenteuer'], ['horror', 'Horror'], ['animation', 'Animation'], ['familie', 'Familie'], ['liebesfilm', 'Liebe'], ['dokumentar', 'Doku'], ['krieg', 'Krieg'], ['historie', 'Historie'], ['mystery', 'Mystery']]],
+    ['theme', 'THEMA', 0, [['pferd', '🐴 Pferde'], ['hund', '🐶 Hunde'], ['katze', '🐱 Katzen'], ['dino', '🦖 Dinos'], ['weltall', '🚀 Weltall'], ['prinzessin', '👑 Prinzessin'], ['magie', '🪄 Magie'], ['superheld', '🦸 Superhelden'], ['fussball', '⚽ Fußball'], ['meer', '🐠 Meer'], ['hai', '🦈 Haie'], ['weihnachten', '🎄 Weihnachten'], ['auto', '🏎 Autos'], ['wahre', '📜 Wahre Geschichte']]],
+    ['len', 'LÄNGE', 0, [['90', 'bis 1½ Std.'], ['120', 'bis 2 Std.'], ['long', '2 Std.+']]],
+    ['who', 'WER SCHAUT?', 0, [['kids', '🧒 Mit Kindern'], ['adult', 'Nur Erwachsene'], ['a16', 'ab 16'], ['a18', '🔞 18+']]],
+    ['era', 'ZEIT', 0, [['new', 'Neu (ab 2020)'], ['mid', '2000–2019'], ['old', 'Klassiker']]],
+    ['opt', 'EXTRAS', 1, [['de', 'Nur auf Deutsch'], ['seen', 'Auch Gesehenes']]]
+  ];
+  var advF; try { advF = JSON.parse(localStorage.getItem('nvadv') || 'null'); } catch (e) {} advF = advF || { type: 'both', genre: {}, opt: { de: 1 } }; if (advF.opt && advF.opt.top) { advF.imdb = advF.imdb || '7'; delete advF.opt.top; }
+  var advRnd = false;
+  function advDraw() {
+    var h = '';
+    ADV.forEach(function (g) {
+      h += '<div class="lab" style="margin-top:6px">' + g[1] + '</div><div class="nvchips">';
+      g[3].forEach(function (o) { var on = g[2] ? !!(advF[g[0]] || {})[o[0]] : advF[g[0]] === o[0]; h += '<button class="' + (on ? 'on' : '') + '" data-adv-g="' + g[0] + '" data-v="' + esc(o[0]) + '">' + esc(o[1]) + '</button>'; });
+      h += '</div>';
+    });
+    $('nv-afil').innerHTML = h;
+  }
+  $('nv-afil').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-adv-g]'); if (!b) return;
+    var g = b.getAttribute('data-adv-g'), v = b.getAttribute('data-v'), multi = g === 'genre' || g === 'opt';
+    if (multi) { advF[g] = advF[g] || {}; advF[g][v] = advF[g][v] ? 0 : 1; } else advF[g] = advF[g] === v && g !== 'type' ? '' : v;
+    try { localStorage.setItem('nvadv', JSON.stringify(advF)); } catch (x) {}
+    advDraw();
+  });
+  function advAsk() { $('nv-ares').innerHTML = '<div class="p">Suche passende Titel …</div>'; nvCmd({ c: 'adv', f: advF }); }
+  $('nv-aopen').onclick = function () { advDraw(); $('nv-asheet').classList.add('on'); };
+  $('nv-aclose').onclick = function () { $('nv-asheet').classList.remove('on'); };
+  $('nv-ago').onclick = function () { advAsk(); $('nv-rsheet').classList.add('on'); };
+  $('nv-arnd').onclick = function () { advRnd = true; advAsk(); flash('🎲 Würfle einen Film …', 2000); };
+  $('nv-rback').onclick = function () { $('nv-rsheet').classList.remove('on'); };
+  var nvWl = {};
+  $('nv-ares').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-wl]'); if (!b) return; e.stopPropagation(); e.preventDefault();
+    var k = b.getAttribute('data-wl'), on = !nvWl[k]; nvWl[k] = on ? 1 : 0; b.classList.toggle('on', on);
+    nvCmd({ c: 'wl', k: k, on: on }); flash(on ? '🔖 Für heute Abend gemerkt' : 'Nicht mehr gemerkt', 1600);
+  }, true);
+  // Freitext: „lustiger Film mit Hunden unter 2 Stunden“ (auch per Diktat)
+  function advQ() { var q = $('nv-aq').value.trim(); if (!q) return; $('nv-aq').blur(); $('nv-ares').innerHTML = '<div class="p">Suche passende Titel …</div>'; $('nv-rsheet').classList.add('on'); nvCmd({ c: 'advq', q: q }); }
+  $('nv-aqgo').onclick = advQ;
+  $('nv-aq').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); advQ(); } });
+  // 💘 Film-Match
+  var mtUid = localStorage.getItem('nvuid'); if (!mtUid) { mtUid = Math.random().toString(36).slice(2, 10); try { localStorage.setItem('nvuid', mtUid); } catch (e) {} }
+  var mtS = { id: 0, deck: [], i: 0, matches: [] };
+  function mtName() { var n = $('nv-mname').value.trim(); try { localStorage.setItem('nvname', n); } catch (e) {} return n || 'Handy'; }
+  $('nv-mname').value = localStorage.getItem('nvname') || '';
+  function mtView() {
+    var play = mtS.id && mtS.deck.length;
+    $('nv-mstart').style.display = play ? 'none' : 'flex'; $('nv-mplay').style.display = play ? 'flex' : 'none';
+    if (!play) return;
+    var it = mtS.deck[mtS.i], c = $('nv-mcard');
+    c.style.transform = ''; c.style.opacity = 1;
+    if (!it) { c.innerHTML = '<div class="mi" style="top:0;display:flex;flex-direction:column;justify-content:center;text-align:center"><b>Alle durch ✓</b><small>' + (mtS.matches.length ? mtS.matches.length + ' Match' + (mtS.matches.length > 1 ? 'es' : '') + ' – unten antippen zum Öffnen' : 'Noch kein Match – wartet, bis der andere fertig ist') + '</small></div>'; }
+    else c.innerHTML = (it.img ? '<img src="' + esc(it.img) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '<div class="stamp st-y">JA</div><div class="stamp st-n">NEIN</div><div class="mi"><b>' + esc(it.n) + '</b><small>' + esc(it.why || '') + '</small>' + (it.o ? '<p>' + esc(it.o) + '</p>' : '') + '</div>';
+    $('nv-mprog').textContent = (Math.min(mtS.i + 1, mtS.deck.length)) + ' / ' + mtS.deck.length + (mtS.users && mtS.users.length ? '  ·  dabei: ' + mtS.users.join(', ') : '');
+    $('nv-mbar').innerHTML = mtS.matches.map(function (k) { var m = mtS.deck.filter(function (d) { return d.k === k; })[0]; return m ? '<img src="' + esc(m.img || '') + '" data-mk="' + esc(k) + '" alt="">' : ''; }).join('');
+    $('nv-myes').disabled = $('nv-mno').disabled = !it;
+  }
+  function mtVote(v) {
+    var it = mtS.deck[mtS.i]; if (!it) return;
+    var c = $('nv-mcard'); c.style.transform = 'translateX(' + (v > 0 ? 120 : -120) + '%) rotate(' + (v > 0 ? 14 : -14) + 'deg)'; c.style.opacity = 0;
+    nvCmd({ c: 'match', a: 'vote', id: mtS.id, uid: mtUid, name: mtName(), k: it.k, v: v });
+    mtS.i++; try { localStorage.setItem('nvmt', JSON.stringify({ id: mtS.id, i: mtS.i })); } catch (e) {}
+    setTimeout(mtView, 260);
+  }
+  function mtEv(x) {
+    if (x.id === 0 || x.end) { mtS = { id: 0, deck: [], i: 0, matches: [] }; $('nv-minfo').textContent = x.end ? 'Runde beendet.' : 'Gerade läuft keine Runde – starte eine neue.'; mtView(); return; }
+    if (x.deck) {
+      if (x.id !== mtS.id) { var sv = {}; try { sv = JSON.parse(localStorage.getItem('nvmt') || '{}'); } catch (e) {} mtS = { id: x.id, deck: x.deck, i: sv.id === x.id ? sv.i : 0, matches: x.matches || [] }; }
+      else { mtS.deck = x.deck; mtS.matches = x.matches || mtS.matches; }
+      mtS.users = x.users || [];
+      if ($('nv-msheet').classList.contains('on')) mtView();
+    }
+    if (x.match) {
+      mtS.matches = x.matches || mtS.matches; if (x.users) mtS.users = x.users;
+      var it = x.item || {}; if (navigator.vibrate) try { navigator.vibrate([60, 40, 120]); } catch (e) {}
+      $('nv-mhit').innerHTML = '<div style="font-size:30px;font-weight:900">💘 Match!</div>' + (it.img ? '<img src="' + esc(it.img) + '" alt="">' : '') + '<b style="font-size:19px">' + esc(it.n || '') + '</b><small style="color:#d6dbff">' + esc(it.why || '') + '</small><button class="glass" data-mk="' + esc(x.match) + '" style="height:50px;padding:0 22px;border-radius:16px;font-weight:900;background:linear-gradient(90deg,#ff2e9a,#7c4dff)">Am Fernseher öffnen</button><button class="glass" id="nv-mhitx" style="height:42px;padding:0 18px;border-radius:14px">Weiter wischen</button>';
+      $('nv-mhit').classList.add('on'); $('nv-msheet').classList.add('on'); mtView();
+    }
+  }
+  $('nv-mopen').onclick = function () { $('nv-msheet').classList.add('on'); $('nv-minfo').textContent = ''; mtView(); nvCmd({ c: 'match', a: 'state', uid: mtUid }); };
+  $('nv-mclose').onclick = function () { $('nv-msheet').classList.remove('on'); };
+  $('nv-mnew').onclick = function () { mtS = { id: 0, deck: [], i: 0, matches: [] }; nvCmd({ c: 'match', a: 'start', uid: mtUid, name: mtName(), f: advF }); $('nv-minfo').textContent = 'Runde wird erstellt … Jetzt am zweiten Handy „Beitreten“.'; };
+  $('nv-mjoin').onclick = function () { nvCmd({ c: 'match', a: 'join', uid: mtUid, name: mtName() }); $('nv-minfo').textContent = 'Trete bei …'; };
+  $('nv-myes').onclick = function () { mtVote(1); };
+  $('nv-mno').onclick = function () { mtVote(-1); };
+  $('nv-msheet').addEventListener('click', function (e) {
+    if (e.target.id === 'nv-mhitx') { $('nv-mhit').classList.remove('on'); return; }
+    var m = e.target.closest('[data-mk]'); if (!m) return;
+    nvCmd({ c: 'open', k: m.getAttribute('data-mk'), play: false }); flash('Öffnet am Fernseher …', 2500); $('nv-mhit').classList.remove('on');
+  });
+  (function () {   // wischen
+    var c = $('nv-mcard'), x0 = null, dx = 0;
+    c.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; dx = 0; c.style.transition = 'none'; }, { passive: true });
+    c.addEventListener('touchmove', function (e) { if (x0 == null) return; dx = e.touches[0].clientX - x0; c.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 20) + 'deg)'; var y = c.querySelector('.st-y'), n = c.querySelector('.st-n'); if (y) y.style.opacity = Math.max(0, Math.min(1, dx / 90)); if (n) n.style.opacity = Math.max(0, Math.min(1, -dx / 90)); }, { passive: true });
+    c.addEventListener('touchend', function () { c.style.transition = ''; if (Math.abs(dx) > 90) mtVote(dx > 0 ? 1 : -1); else c.style.transform = ''; x0 = null; });
+  })();
+  $('nv-gopen').onclick = function () { nvSets(); $('nv-gsheet').classList.add('on'); };
+  $('nv-gclose').onclick = function () { $('nv-gsheet').classList.remove('on'); };
+  $('nv-refresh').onclick = function () { nvCmd({ c: 'refresh' }); this.textContent = '⟳ Wird aktualisiert …'; flash('Inhalte werden aktualisiert …', 3000); };
+  $('nv-cache').onclick = function () { if (nvSt && nvSt.on && !confirm('Die laufende Wiedergabe wird beendet. Zwischenspeicher trotzdem leeren?')) return; nvCmd({ c: 'cache' }); flash('Zwischenspeicher wird geleert …', 3000); $('nv-gsheet').classList.remove('on'); };
+  $('nv-sets').addEventListener('click', function (e) { var b = e.target.closest('[data-nvset]'); if (!b) return; nvCmd({ c: 'set', id: b.getAttribute('data-nvset'), v: b.getAttribute('data-v') }); var dr = ((nvSt && nvSt.set) || []).filter(function (r) { return r.id === 'dir'; })[0]; if (b.getAttribute('data-nvset') === 'sortVod' && dr && dr.cur === 'rev') setTimeout(function () { nvCmd({ c: 'set', id: 'dir', v: 'std' }); }, 300); [].forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); }); });
+  $('nv-sopen').onclick = function () { $('nv-sheet').classList.add('on'); setTimeout(function () { $('nv-q').focus(); }, 60); };
+  $('nv-sclose').onclick = function () { $('nv-sheet').classList.remove('on'); $('nv-q').blur(); };
+  // Beschreibung komplett in eigenem Fenster
+  $('nv-desc').onclick = function () { if (!this.textContent) return; $('nv-dtitle').textContent = $('nv-title').textContent; $('nv-dfull').textContent = this.textContent; $('nv-dsheet').classList.add('on'); };
+  $('nv-dclose').onclick = function () { $('nv-dsheet').classList.remove('on'); };
+  var SLEEPS = [0, 30, 60, 90, 120], ASP = [['auto', 'Original'], ['zoom2', 'Halber Zoom'], ['zoom', 'Zoom'], ['fill', 'Vollbild'], ['43', '4:3']];
+  $('nv-fav').onclick = function () { nvCmd({ c: 'fav' }); };
+  $('nv-sleep').onclick = function () { var cur = (nvSt && nvSt.sleep) || 0, nx = 0; for (var i = 0; i < SLEEPS.length; i++) if (SLEEPS[i] > cur + 1) { nx = SLEEPS[i]; break; } nvCmd({ c: 'sleep', m: nx }); };
+  $('nv-asp').onclick = function () { var cur = (nvSt && nvSt.aspect) || 'auto', k = 0; ASP.forEach(function (a, i) { if (a[0] === cur) k = i; }); nvCmd({ c: 'aspect', v: ASP[(k + 1) % ASP.length][0] }); };
+  var nvQT = null; $('nv-q').addEventListener('input', function () { clearTimeout(nvQT); nvQT = setTimeout(function () { if ($('nv-q').value.trim().length >= 2) nvCmd({ c: 'search', q: $('nv-q').value.trim() }); }, 450); });
+  $('nv-q').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); nvSearch(); } });
+  $('nv-seek').addEventListener('input', function () { nvDrag = true; nvRender(); });
+  $('nv-seek').addEventListener('change', function () { nvCmd({ c: 'seek', t: +$('nv-seek').value }); setTimeout(function () { nvDrag = false; }, 1500); });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-nv]');
+    if (b) { var v = b.getAttribute('data-nv'); if (v.indexOf('key:') === 0) key(v.slice(4)); else if (v.indexOf('skip:') === 0) nvCmd({ c: 'skip', s: +v.slice(5) }); else nvCmd({ c: v }); return; }
+    var c = e.target.closest('[data-nvt]');
+    if (c) { nvCmd({ c: c.getAttribute('data-nvt'), i: +c.getAttribute('data-i'), l: c.getAttribute('data-l'), lang: c.getAttribute('data-lang') }); return; }
+    var r = e.target.closest('[data-nvk]');
+    if (r) { var isA = r.getAttribute('data-adv'); nvCmd({ c: 'open', k: r.getAttribute('data-nvk'), play: !isA && r.getAttribute('data-kind') === 'movie' }); flash(isA ? 'Öffnet am Fernseher …' : 'Startet am Fernseher …', 2500); $('nv-sheet').classList.remove('on'); $('nv-rsheet').classList.remove('on'); }
+  });
+
+  // Eingabefeld automatisch öffnen, wenn am Fernseher eine Tastatur erscheint
+  function imeOpen(v) { var el = $('ime'); if (el.className.indexOf(' on') < 0) { $('imein').value = v || ''; el.className = 'ime on'; try { $('imein').focus(); } catch (e) {} } }
+  function imeClose() { $('ime').className = 'ime'; try { $('imein').blur(); } catch (e) {} }
+  function imeSend() { var v = $('imein').value; if (!v) return; text(v); setTimeout(function () { send({ method: 'ms.remote.control', params: { TypeOfRemote: 'SendInputEnd' } }); }, 350); setTimeout(imeClose, 500); }   // KEY_ENTER würde auf der TV-Tastatur die markierte Taste (z. B. „q“) tippen
+  $('imego').onclick = imeSend;
+  $('imex').onclick = imeClose;
+  $('imein').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); imeSend(); } });
+  $('send').onclick = function () { var v = $('txt').value; if (v) text(v); };
+  $('txt').addEventListener('keydown', function (e) { if (e.keyCode === 13) { var v = $('txt').value; if (v) text(v); } });
+  $('clr').onclick = function () { text(''); $('txt').value = ''; };
+  $('remote-settings').onclick = function(){ document.querySelector('[data-tab="v-type"]').click(); setTimeout(function(){ $('ip').scrollIntoView({block:'center'}); },100); };
+  $('ip').value = getIp();
+  $('saveip').onclick = function () { var v = $('ip').value.trim(); if (!validIP(v)) { flash('Bitte gültige IPv4-Adresse eingeben', 3000); return; } try { localStorage.setItem('tvip', v); } catch (e) { flash('Speichern nicht möglich'); return; } flash('✓ Gespeichert'); connect(); };
+
+  connect();
+})();
+</script>
+<script>
+/* Steuerrad immer genau so groß, dass die ganze Fernbedienung ohne Scrollen auf den Bildschirm passt */
+(function () {
+  function fit() {
+    var v = document.getElementById('v-main'), r = document.getElementById('rw');
+    if (!v || !r || !v.classList.contains('on')) return;
+    r.style.width = r.style.height = '120px';
+    var kids = v.children, last = null;
+    for (var i = kids.length - 1; i >= 0; i--) if (kids[i].offsetHeight) { last = kids[i]; break; }
+    var free = v.getBoundingClientRect().bottom - 6 - last.getBoundingClientRect().bottom;
+    var cap = Math.min(300, Math.round(window.innerWidth * 0.8));
+    var size = Math.max(120, Math.min(cap, 120 + free - 2));
+    r.style.width = r.style.height = size + 'px';
+  }
+  window.addEventListener('resize', fit); window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
+  window.addEventListener('load', fit); document.addEventListener('DOMContentLoaded', fit);
+  setTimeout(fit, 50); setTimeout(fit, 600); setInterval(fit, 1500);
+  document.addEventListener('click', function () { setTimeout(fit, 60); });
+})();
+</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(function(e){console.warn('Offline cache unavailable',e);});</script></body>
+</html>
